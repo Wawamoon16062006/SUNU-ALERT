@@ -6,11 +6,21 @@ def assess_risk(water_level_cm,alert_level_cm):
 
     ratio = water_level_cm / alert_level_cm
     if ratio >= 1:
-        return "Elevé"
+        niveau = "Elevé"
+        justification = f"Le niveau d'eau est à {ratio * 100:.0f} % du seuil : seuil dépassé."
     elif ratio >= 0.75:
-        return "Moyen"
+        niveau = "Moyen"
+        justification = f"Le niveau d'eau est à {ratio * 100:.0f} % du seuil : seuil proche."
     else:
-        return "Faible"
+        niveau = "Faible"
+        justification = f"Le niveau d'eau est à {ratio * 100:.0f} % du seuil : seuil non dépassé."
+
+    return niveau , justification
+
+# print(assess_risk(120, 120))  # Exemple d'utilisation
 
 
-print(assess_risk(75, 120))  # Exemple d'utilisation
+if __name__ == "__main__":   # n'empêche pas d'utiliser la fonction dans d'autres contextes ou de l'importer dans d'autres modules.
+    for niveau_eau in [30, 72, 100, 130]:    # ajout d'un bloc de test pour évaluer différents niveaux d'eau
+        niveau, justification = assess_risk(niveau_eau, 100)
+        print(niveau_eau, "→", niveau, "|", justification)
