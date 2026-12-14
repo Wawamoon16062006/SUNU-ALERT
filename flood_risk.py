@@ -1,10 +1,10 @@
-def assess_risk(water_level_cm,alert_level_cm,rainfall_mm=0):
+def assess_risk(water_level_cm,alerte_level_cm,precipitation_mm=0):
     """
     Évalue le risque d'inondation en fonction du niveau d'eau et du niveau d'alerte.
     Renvoie une chaîne de caractères indiquant le niveau de risque : "Elevé", "Moyen" ou "Faible".
     """
 
-    ratio = water_level_cm / alert_level_cm
+    ratio = water_level_cm / alerte_level_cm
     # Niveau selon le niveau d'eau
     if ratio >= 1:
         niveau_eau = 2
@@ -14,9 +14,9 @@ def assess_risk(water_level_cm,alert_level_cm,rainfall_mm=0):
         niveau_eau = 0
 
     # Niveau selon la pluie
-    if rainfall_mm >= 80:
+    if precipitation_mm >= 80:
         niveau_pluie = 2
-    elif rainfall_mm >= 50:
+    elif precipitation_mm >= 50:
         niveau_pluie = 1
     else:
         niveau_pluie = 0
@@ -27,15 +27,23 @@ def assess_risk(water_level_cm,alert_level_cm,rainfall_mm=0):
     # Justification du niveau de risque
     justification = (
         f"Niveau d'eau : {ratio*100:.0f}% du seuil d'alerte ({noms_niveaux[niveau_eau]}),"
-        f"Pluie : {rainfall_mm} mm en 24h({noms_niveaux[niveau_pluie]})."
+        f"Pluie : {precipitation_mm} mm en 24h({noms_niveaux[niveau_pluie]})."
     )
     return niveau , justification
 
 # print(assess_risk(120, 120))  # Exemple d'utilisation
 
+if __name__ == "__main__":
+    scenarios = [
+        ("Zone calme",           30, 100,  0, "Faible"),
+        ("Eau proche du seuil",  80, 100,  0, "Moyen"),
+        ("Pluie moyenne",        30, 100, 60, "Moyen"),
+        ("Pluie extrême",        30, 100, 95, "Elevé"),
+        ("Seuil dépassé",       130, 100,  0, "Elevé"),
+    ]
 
-if __name__ == "__main__":   # n'empêche pas d'utiliser la fonction dans d'autres contextes ou de l'importer dans d'autres modules.
-    tests = [(30, 100, 0), (30, 100, 95), (80, 100, 50), (130, 100, 0)]
-    for eau, seuil, pluie in tests:
+    for nom, eau, seuil, pluie, attendu in scenarios:
         niveau, justification = assess_risk(eau, seuil, pluie)
-        print(f"{eau} / {seuil} / {pluie} mm → {niveau} | {justification}")
+        resultat = "OK" if niveau == attendu else f"ERREUR (attendu {attendu})"
+        print(f"{nom} : {niveau} → {resultat}")
+        print(f"   {justification}")
