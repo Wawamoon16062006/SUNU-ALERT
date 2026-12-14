@@ -2,3 +2,5 @@ openai>=1.40
 gradio>=4.44
 requests
 python-dotenv
+fastapi
+unicorn
