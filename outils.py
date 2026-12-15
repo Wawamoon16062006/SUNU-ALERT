@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-from flood_risk import assess_risk 
 
 def heure_dakar():
     """Renvoie la date et l'heure actuelles à Dakar."""
