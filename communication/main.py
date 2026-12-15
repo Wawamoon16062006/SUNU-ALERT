@@ -1,23 +1,76 @@
-﻿from datetime import datetime, timezone
-from typing import Literal
+﻿
+import json
+from pathlib import Path
+from math import radians, sin, cos, sqrt, atan2
+from datetime import datetime, timezone
+from typing import Literal, Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
+
+from communication.notification import (
+    traiter_alerte,
+    obtenir_notifications,
+    marquer_comme_lue
+)
+
+
+# ==============================
+# CHARGEMENT DES DONNEES GEO
+# ==============================
+
+DATA_FILE = Path(__file__).parent / "data" / "zones.json"
+
+try:
+    with open(DATA_FILE, "r", encoding="utf-8") as file:
+        zones_data = json.load(file)
+    zones_mesures = zones_data.get("mesures", [])
+except FileNotFoundError:
+    zones_data = {}
+    zones_mesures = []
+    print(f"AVERTISSEMENT : fichier geographique introuvable : {DATA_FILE}")
+except json.JSONDecodeError as error:
+    zones_data = {}
+    zones_mesures = []
+    print(f"ERREUR : fichier zones.json invalide : {error}")
+
 
 app = FastAPI(
     title="SUNU ALERT - API de communication",
-    description="Transmission des données de surveillance des inondations",
-    version="1.0.0"
+    description="Transmission des donnÃ©es de surveillance des inondations",
+    version="1.3.0"
 )
 
+# Stockage temporaire des donnÃ©es
 measurements = []
 reports = []
 
 
+# ==============================
+# MODELES DE DONNEES
+# ==============================
+
 class Measurement(BaseModel):
     sensor_id: str
     zone_id: str
+
+    # Mesures
     water_level_cm: float = Field(ge=0, le=1000)
+    precipitation_mm: Optional[float] = Field(default=None, ge=0)
+    alerte_level_cm: Optional[float] = Field(default=None, ge=0)
+    niveau_attendu: Optional[float] = None
+
+    # Localisation
+    region: Optional[str] = None
+    commune: Optional[str] = None
+    quartier: Optional[str] = None
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+
+    # Informations complÃ©mentaires
+    scenario: Optional[str] = None
+    source_zone: Optional[str] = None
+
     timestamp: datetime
     source: Literal["simulated", "real"]
 
@@ -31,6 +84,53 @@ class Report(BaseModel):
     verification_status: Literal["verified", "unverified"]
 
 
+# ==============================
+# FONCTIONS DE SURVEILLANCE
+# ==============================
+
+def analyser_alerte(measurement: Measurement):
+    """
+    Compare le niveau d'eau au seuil d'alerte.
+    Cette logique est une simulation de surveillance.
+    """
+
+    if measurement.alerte_level_cm is None:
+        return {
+            "alert_triggered": False,
+            "alert_level": "unknown",
+            "message": "Seuil d'alerte non renseignÃ©"
+        }
+
+    if measurement.water_level_cm >= measurement.alerte_level_cm:
+        return {
+            "alert_triggered": True,
+            "alert_level": "danger",
+            "message": "ALERTE : seuil d'eau atteint ou dÃ©passÃ©"
+        }
+
+    return {
+        "alert_triggered": False,
+        "alert_level": "normal",
+        "message": "Niveau d'eau infÃ©rieur au seuil d'alerte"
+    }
+
+
+def calculer_age(timestamp: datetime):
+    now = datetime.now(timezone.utc)
+
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=timezone.utc)
+
+    return max(
+        0,
+        round((now - timestamp).total_seconds() / 60, 2)
+    )
+
+
+# ==============================
+# ROUTES GENERALES
+# ==============================
+
 @app.get("/")
 def home():
     return {
@@ -42,7 +142,10 @@ def home():
 
 @app.get("/ping")
 def ping():
-    return {"status": "ok", "message": "SUNU ALERT API est en ligne"}
+    return {
+        "status": "ok",
+        "message": "SUNU ALERT API est en ligne"
+    }
 
 
 @app.get("/health")
@@ -50,31 +153,82 @@ def health():
     return {"status": "healthy"}
 
 
+# ==============================
+# RECEPTION DES MESURES
+# ==============================
+
 @app.post("/measurements")
 def receive_measurement(data: Measurement):
+
     measurements.append(data)
-    return {"status": "success", "message": "Mesure reçue", "data": data}
 
+    # Analyse du niveau d'eau
+    alert = analyser_alerte(data)
 
-@app.get("/measurements/{zone_id}")
-def get_measurements(zone_id: str):
-    results = [m for m in measurements if m.zone_id == zone_id]
+    # CrÃ©ation Ã©ventuelle d'une notification
+    notification = traiter_alerte(data, alert)
+
     return {
-        "zone_id": zone_id,
-        "count": len(results),
-        "measurements": results
+        "status": "success",
+        "message": "Mesure reÃ§ue",
+        "data": data,
+        "alert": alert,
+        "notification_created": notification is not None,
+        "notification": notification
     }
 
 
+# ==============================
+# CONSULTATION DES MESURES
+# ==============================
+
+@app.get("/measurements/{zone_id}")
+def get_measurements(zone_id: str):
+
+    results = [
+        m for m in measurements if m.zone_id == zone_id
+    ]
+
+    return {
+        "zone_id": zone_id,
+        "count": len(results),
+        "measurements": [
+            {
+                "data": m,
+                "alert": analyser_alerte(m)
+            }
+            for m in results
+        ]
+    }
+
+
+# ==============================
+# RECEPTION DES SIGNALEMENTS
+# ==============================
+
 @app.post("/reports")
 def receive_report(data: Report):
-    reports.append(data)
-    return {"status": "success", "message": "Signalement reçu", "data": data}
 
+    reports.append(data)
+
+    return {
+        "status": "success",
+        "message": "Signalement reÃ§u",
+        "data": data
+    }
+
+
+# ==============================
+# CONSULTATION DES SIGNALEMENTS
+# ==============================
 
 @app.get("/reports/{zone_id}")
 def get_reports(zone_id: str):
-    results = [r for r in reports if r.zone_id == zone_id]
+
+    results = [
+        r for r in reports if r.zone_id == zone_id
+    ]
+
     return {
         "zone_id": zone_id,
         "count": len(results),
@@ -82,13 +236,140 @@ def get_reports(zone_id: str):
     }
 
 
+# ==============================
+# LISTE DE TOUTES LES ZONES
+# ==============================
+
+@app.get("/zones")
+def get_all_zones():
+
+    zone_ids = sorted(
+        {m.zone_id for m in measurements}
+        | {r.zone_id for r in reports}
+    )
+
+    zones = []
+
+    for zone_id in zone_ids:
+
+        zone_measurements = [
+            m for m in measurements
+            if m.zone_id == zone_id
+        ]
+
+        latest = max(
+            zone_measurements,
+            key=lambda m: m.timestamp,
+            default=None
+        )
+
+        age_minutes = (
+            calculer_age(latest.timestamp)
+            if latest else None
+        )
+
+        is_fresh = (
+            age_minutes is not None and age_minutes <= 60
+        )
+
+        alert = (
+            analyser_alerte(latest)
+            if latest else None
+        )
+
+        zones.append({
+            "zone_id": zone_id,
+            "measurement_count": len(zone_measurements),
+
+            "region": latest.region if latest else None,
+            "commune": latest.commune if latest else None,
+            "quartier": latest.quartier if latest else None,
+            "latitude": latest.latitude if latest else None,
+            "longitude": latest.longitude if latest else None,
+
+            "latest_water_level_cm": (
+                latest.water_level_cm if latest else None
+            ),
+            "precipitation_mm": (
+                latest.precipitation_mm if latest else None
+            ),
+            "alerte_level_cm": (
+                latest.alerte_level_cm if latest else None
+            ),
+            "latest_timestamp": (
+                latest.timestamp if latest else None
+            ),
+            "latest_sensor_id": (
+                latest.sensor_id if latest else None
+            ),
+
+            "latest_measurement_age_minutes": age_minutes,
+            "data_fresh": is_fresh,
+            "alert": alert,
+
+            "message": (
+                "DonnÃ©es rÃ©centes disponibles"
+                if is_fresh
+                else "Aucune mesure rÃ©cente : prudence"
+            )
+        })
+
+    return {
+        "total_zones": len(zones),
+        "zones": zones
+    }
+
+
+# ==============================
+# CONSULTATION DES ALERTES
+# ==============================
+
+@app.get("/alerts")
+def get_alerts():
+
+    triggered_alerts = []
+
+    for measurement in measurements:
+
+        alert = analyser_alerte(measurement)
+
+        if alert["alert_triggered"]:
+
+            triggered_alerts.append({
+                "zone_id": measurement.zone_id,
+                "region": measurement.region,
+                "commune": measurement.commune,
+                "quartier": measurement.quartier,
+                "latitude": measurement.latitude,
+                "longitude": measurement.longitude,
+                "water_level_cm": measurement.water_level_cm,
+                "alerte_level_cm": measurement.alerte_level_cm,
+                "timestamp": measurement.timestamp,
+                "source": measurement.source,
+                "alert": alert
+            })
+
+    return {
+        "total_alerts": len(triggered_alerts),
+        "alerts": triggered_alerts
+    }
+
+
+# ==============================
+# DONNEES DESTINEES A L'AGENT IA
+# ==============================
+
 @app.get("/agent-input/{zone_id}")
 def get_agent_input(zone_id: str):
+
     zone_measurements = [
-        m for m in measurements if m.zone_id == zone_id
+        m for m in measurements
+        if m.zone_id == zone_id
     ]
+
     zone_reports = [
-        r for r in reports if r.zone_id == zone_id
+        r for r in reports
+        if r.zone_id == zone_id
     ]
 
     latest = max(
@@ -97,21 +378,14 @@ def get_agent_input(zone_id: str):
         default=None
     )
 
-    age_minutes = None
-    is_fresh = False
+    age_minutes = (
+        calculer_age(latest.timestamp)
+        if latest else None
+    )
 
-    if latest:
-        now = datetime.now(timezone.utc)
-        timestamp = latest.timestamp
-
-        if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
-
-        age_minutes = max(
-            0,
-            round((now - timestamp).total_seconds() / 60, 2)
-        )
-        is_fresh = age_minutes <= 60
+    is_fresh = (
+        age_minutes is not None and age_minutes <= 60
+    )
 
     return {
         "zone_id": zone_id,
@@ -119,9 +393,159 @@ def get_agent_input(zone_id: str):
         "reports": zone_reports,
         "latest_measurement_age_minutes": age_minutes,
         "data_fresh": is_fresh,
+        "alert": (
+            analyser_alerte(latest)
+            if latest else None
+        ),
         "message": (
-            "Données disponibles"
+            "DonnÃ©es disponibles"
             if is_fresh
-            else "Aucune mesure récente : prudence"
+            else "Aucune mesure rÃ©cente : prudence"
         )
+    }
+
+
+# ==============================
+# GESTION DES NOTIFICATIONS
+# ==============================
+
+@app.get("/notifications")
+def get_notifications():
+
+    return obtenir_notifications()
+
+
+@app.patch("/notifications/{notification_id}/read")
+def read_notification(notification_id: str):
+
+    success = marquer_comme_lue(notification_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=404,
+            detail="Notification introuvable"
+        )
+
+    return {
+        "status": "success",
+        "message": "Notification marquÃ©e comme lue"
+    }
+
+
+# ==============================
+# GEOLOCALISATION DES ZONES
+# ==============================
+
+def calculer_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Calcule la distance en kilometres entre deux coordonnees GPS."""
+    rayon_terre = 6371.0
+
+    lat1_rad = radians(lat1)
+    lon1_rad = radians(lon1)
+    lat2_rad = radians(lat2)
+    lon2_rad = radians(lon2)
+
+    dlat = lat2_rad - lat1_rad
+    dlon = lon2_rad - lon1_rad
+
+    a = (
+        sin(dlat / 2) ** 2
+        + cos(lat1_rad) * cos(lat2_rad) * sin(dlon / 2) ** 2
+    )
+
+    # Protection contre de tres petits ecarts numeriques.
+    a = min(1.0, max(0.0, a))
+    c = 2 * atan2(sqrt(a), sqrt(1 - a))
+
+    return rayon_terre * c
+
+
+@app.get("/nearby-zones")
+def rechercher_zones_proches(
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+    radius_km: float = Query(default=5, gt=0, le=500)
+):
+    """
+    Recherche les quartiers proches d'une position GPS.
+    Les scenarios retournes sont des donnees de simulation.
+    """
+
+    if not zones_mesures:
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Les donnees geographiques sont indisponibles. "
+                "Verifiez communication/data/zones.json."
+            )
+        )
+
+    zones = {}
+
+    for mesure in zones_mesures:
+        # Ignorer les lignes sans coordonnees exploitables.
+        lat_zone = mesure.get("latitude")
+        lon_zone = mesure.get("longitude")
+
+        if lat_zone is None or lon_zone is None:
+            continue
+
+        distance = calculer_distance(
+            latitude,
+            longitude,
+            float(lat_zone),
+            float(lon_zone)
+        )
+
+        if distance > radius_km:
+            continue
+
+        zone_id = mesure["zone_id"]
+
+        if zone_id not in zones:
+            zones[zone_id] = {
+                "zone_id": zone_id,
+                "region": mesure.get("region"),
+                "commune": mesure.get("commune"),
+                "quartier": mesure.get("quartier"),
+                "latitude": lat_zone,
+                "longitude": lon_zone,
+                "distance_km": round(distance, 2),
+                "scenarios": {}
+            }
+
+        scenario = mesure.get("scenario") or "non_precise"
+        ancienne = zones[zone_id]["scenarios"].get(scenario)
+
+        # Garder l'enregistrement le plus recent pour chaque scenario.
+        if ancienne is None or str(mesure.get("timestamp", "")) > str(
+            ancienne.get("timestamp", "")
+        ):
+            zones[zone_id]["scenarios"][scenario] = {
+                "water_level_cm": mesure.get("water_level_cm"),
+                "alerte_level_cm": mesure.get("alerte_level_cm"),
+                "precipitation_mm": mesure.get("precipitation_mm"),
+                "timestamp": mesure.get("timestamp"),
+                "source": mesure.get("source", "simulated")
+            }
+
+    resultats = sorted(
+        zones.values(),
+        key=lambda zone: zone["distance_km"]
+    )
+
+    return {
+        "status": "success",
+        "position": {
+            "latitude": latitude,
+            "longitude": longitude
+        },
+        "radius_km": radius_km,
+        "total_zones": len(resultats),
+        "data_type": "simulated",
+        "warning": zones_data.get(
+            "avertissement",
+            "Ces donnees sont des simulations et ne constituent pas une alerte officielle."
+        ),
+        "zones": resultats
     }
