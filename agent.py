@@ -40,7 +40,7 @@ LANGUES = {"fr": "", "en": "\nLANGUE : réponds en anglais simple.",
 
 # --- API FastAPI -------------------------------------------------------------
 API = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-_NOMS = ("dataset.json", "dataset__1_.json", "zones.json", "data/zones.json", "communication/data/zones.json")
+_NOMS = ("dataset.json",)
 DATASET = next((p / n for p in (Path(__file__).parent, Path.cwd()) for n in _NOMS if (p / n).exists()), None)
 
 
@@ -257,7 +257,8 @@ def repondre(question, historique=None, max_etapes=6, langue="fr"):
         try:
             msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS).choices[0].message
         except Exception as e:
-            return f"Désolé, le modèle ne répond pas ({type(e).__name__}). Vérifiez votre clé et votre connexion.", utilises
+            print("ERREUR GROQ :", str(e))
+            return f"Erreur du modèle : {type(e).__name__}", utilises
         if not msg.tool_calls:
             return msg.content or "", utilises
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [

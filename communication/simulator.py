@@ -1,4 +1,5 @@
-
+import json
+from pathlib import Path
 import requests
 import random
 import time
@@ -13,19 +14,30 @@ INTERVALLE = 10
 # ZONES SURVEILLEES
 # =================================
 
-ZONES = [
-    {
-        "sensor_id": "SIM-JAXAAY-01",
-        "zone_id": "DAKAR_JAXAAY_1",
-        "region": "Dakar",
-        "commune": "Keur Massar",
-        "quartier": "Jaxaay 1",
-        "latitude": 14.78,
-        "longitude": -17.31,
-        "alerte_level_cm": 100,
-        "source_zone": "RAPPORT_2020"
-    }
-]
+DATA_FILE = Path(__file__).parent.parent / "dataset.json"
+
+with open(DATA_FILE, "r", encoding="utf-8") as fichier:
+    dataset = json.load(fichier)
+
+zones_uniques = {}
+
+for mesure in dataset["mesures"]:
+    zone_id = mesure["zone_id"]
+
+    if zone_id not in zones_uniques:
+        zones_uniques[zone_id] = {
+            "sensor_id": f"SIM-{zone_id}",
+            "zone_id": zone_id,
+            "region": mesure["region"],
+            "commune": mesure["commune"],
+            "quartier": mesure["quartier"],
+            "latitude": mesure["latitude"],
+            "longitude": mesure["longitude"],
+            "alerte_level_cm": mesure["alerte_level_cm"],
+            "source_zone": mesure["source_zone"]
+        }
+
+ZONES = list(zones_uniques.values())
 
 
 # =================================

@@ -3,4 +3,4 @@ gradio>=4.44
 requests
 python-dotenv
 fastapi
-unicorn
+uvicorn

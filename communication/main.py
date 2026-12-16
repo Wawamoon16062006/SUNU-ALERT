@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+from flood_risk import assess_risk
 
 from communication.notification import (
     traiter_alerte,
@@ -19,7 +20,7 @@ from communication.notification import (
 # CHARGEMENT DES DONNEES GEO
 # ==============================
 
-DATA_FILE = Path(__file__).parent / "data" / "zones.json"
+DATA_FILE = Path(__file__).parent.parent / "dataset.json"
 
 try:
     with open(DATA_FILE, "r", encoding="utf-8") as file:
@@ -32,16 +33,16 @@ except FileNotFoundError:
 except json.JSONDecodeError as error:
     zones_data = {}
     zones_mesures = []
-    print(f"ERREUR : fichier zones.json invalide : {error}")
+    print(f"ERREUR : fichier dataset.json invalide : {error}")
 
 
 app = FastAPI(
     title="SUNU ALERT - API de communication",
-    description="Transmission des donnÃ©es de surveillance des inondations",
+    description="Transmission des données de surveillance des inondations",
     version="1.3.0"
 )
 
-# Stockage temporaire des donnÃ©es
+# Stockage temporaire des données
 measurements = []
 reports = []
 
@@ -51,14 +52,14 @@ reports = []
 # ==============================
 
 class Measurement(BaseModel):
-    sensor_id: str
+    sensor_id: str = "DATASET_SIMULATED"
     zone_id: str
 
     # Mesures
     water_level_cm: float = Field(ge=0, le=1000)
     precipitation_mm: Optional[float] = Field(default=None, ge=0)
     alerte_level_cm: Optional[float] = Field(default=None, ge=0)
-    niveau_attendu: Optional[float] = None
+    niveau_attendu: Optional[Literal["Faible", "Moyen", "Elevé"]] = None
 
     # Localisation
     region: Optional[str] = None
@@ -67,7 +68,7 @@ class Measurement(BaseModel):
     latitude: Optional[float] = Field(default=None, ge=-90, le=90)
     longitude: Optional[float] = Field(default=None, ge=-180, le=180)
 
-    # Informations complÃ©mentaires
+    # Informations complémentaires
     scenario: Optional[str] = None
     source_zone: Optional[str] = None
 
@@ -83,6 +84,18 @@ class Report(BaseModel):
     source: Literal["simulated", "real"]
     verification_status: Literal["verified", "unverified"]
 
+    @model_validator(mode="before")
+    @classmethod
+    def adapter_status(cls, data):
+        if isinstance(data, dict):
+            data = data.copy()
+            if "verification_status" not in data:
+                if data.get("status") == "non verifie":
+                    data["verification_status"] = "unverified"
+                elif data.get("status") == "verifie":
+                    data["verification_status"] = "verified"
+        return data
+
 
 # ==============================
 # FONCTIONS DE SURVEILLANCE
@@ -90,30 +103,39 @@ class Report(BaseModel):
 
 def analyser_alerte(measurement: Measurement):
     """
-    Compare le niveau d'eau au seuil d'alerte.
-    Cette logique est une simulation de surveillance.
+    Analyse le risque d'inondation avec le modèle Data Science.
     """
 
-    if measurement.alerte_level_cm is None:
+    if measurement.alerte_level_cm is None or measurement.alerte_level_cm <= 0:
         return {
             "alert_triggered": False,
             "alert_level": "unknown",
-            "message": "Seuil d'alerte non renseignÃ©"
+            "message": "Seuil d'alerte absent ou invalide"
         }
 
-    if measurement.water_level_cm >= measurement.alerte_level_cm:
-        return {
-            "alert_triggered": True,
-            "alert_level": "danger",
-            "message": "ALERTE : seuil d'eau atteint ou dÃ©passÃ©"
-        }
+    if measurement.precipitation_mm is None:
+        if measurement.water_level_cm < measurement.alerte_level_cm:
+            return {
+                "alert_triggered": False,
+                "alert_level": "unknown",
+                "message": "Données de précipitations manquantes"
+            }
+
+    niveau, justification = assess_risk(
+        measurement.water_level_cm,
+        measurement.alerte_level_cm,
+        measurement.precipitation_mm or 0
+    )
 
     return {
-        "alert_triggered": False,
-        "alert_level": "normal",
-        "message": "Niveau d'eau infÃ©rieur au seuil d'alerte"
+        "alert_triggered": niveau == "Elevé",
+        "alert_level": {
+            "Faible": "normal",
+            "Moyen": "warning",
+            "Elevé": "danger"
+        }[niveau],
+        "message": justification
     }
-
 
 def calculer_age(timestamp: datetime):
     now = datetime.now(timezone.utc)
@@ -165,12 +187,12 @@ def receive_measurement(data: Measurement):
     # Analyse du niveau d'eau
     alert = analyser_alerte(data)
 
-    # CrÃ©ation Ã©ventuelle d'une notification
+    # Création éventuelle d'une notification
     notification = traiter_alerte(data, alert)
 
     return {
         "status": "success",
-        "message": "Mesure reÃ§ue",
+        "message": "Mesure reçue",
         "data": data,
         "alert": alert,
         "notification_created": notification is not None,
@@ -213,7 +235,7 @@ def receive_report(data: Report):
 
     return {
         "status": "success",
-        "message": "Signalement reÃ§u",
+        "message": "Signalement reçu",
         "data": data
     }
 
@@ -308,9 +330,9 @@ def get_all_zones():
             "alert": alert,
 
             "message": (
-                "DonnÃ©es rÃ©centes disponibles"
+                "Données récentes disponibles"
                 if is_fresh
-                else "Aucune mesure rÃ©cente : prudence"
+                else "Aucune mesure récente : prudence"
             )
         })
 
@@ -328,8 +350,13 @@ def get_all_zones():
 def get_alerts():
 
     triggered_alerts = []
+    latest_by_zone = {}
 
-    for measurement in measurements:
+    for m in measurements:
+        if m.zone_id not in latest_by_zone or m.timestamp > latest_by_zone[m.zone_id].timestamp:
+            latest_by_zone[m.zone_id] = m
+
+    for measurement in latest_by_zone.values():
 
         alert = analyser_alerte(measurement)
 
@@ -398,9 +425,9 @@ def get_agent_input(zone_id: str):
             if latest else None
         ),
         "message": (
-            "DonnÃ©es disponibles"
+            "Données disponibles"
             if is_fresh
-            else "Aucune mesure rÃ©cente : prudence"
+            else "Aucune mesure récente : prudence"
         )
     }
 
@@ -428,7 +455,7 @@ def read_notification(notification_id: str):
 
     return {
         "status": "success",
-        "message": "Notification marquÃ©e comme lue"
+        "message": "Notification marquée comme lue"
     }
 
 
@@ -476,7 +503,7 @@ def rechercher_zones_proches(
             status_code=503,
             detail=(
                 "Les donnees geographiques sont indisponibles. "
-                "Verifiez communication/data/zones.json."
+                "Verifiez dataset.json."
             )
         )
 
