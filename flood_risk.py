@@ -1,10 +1,20 @@
-def assess_risk(water_level_cm,alerte_level_cm,precipitation_mm=0):
+def assess_risk(water_level_cm, alerte_level_cm, precipitation_mm=0):
     """
-    Évalue le risque d'inondation en fonction du niveau d'eau et du niveau d'alerte.
-    Renvoie une chaîne de caractères indiquant le niveau de risque : "Elevé", "Moyen" ou "Faible".
+    Évalue le risque d'inondation en fonction du niveau d'eau, du seuil
+    d'alerte et de la pluie sur 24 h.
+    Renvoie (niveau, justification) avec niveau = "Faible", "Moyen" ou "Elevé".
     """
 
+    # Vérification des données (avant tout calcul)
+    if alerte_level_cm <= 0:
+        raise ValueError("Le niveau d'alerte doit être supérieur à 0 cm.")
+    if water_level_cm < 0:
+        raise ValueError("Le niveau d'eau ne peut pas être négatif.")
+    if precipitation_mm < 0:
+        raise ValueError("La précipitation ne peut pas être négative.")
+
     ratio = water_level_cm / alerte_level_cm
+
     # Niveau selon le niveau d'eau
     if ratio >= 1:
         niveau_eau = 2
@@ -26,12 +36,11 @@ def assess_risk(water_level_cm,alerte_level_cm,precipitation_mm=0):
 
     # Justification du niveau de risque
     justification = (
-        f"Niveau d'eau : {ratio*100:.0f}% du seuil d'alerte ({noms_niveaux[niveau_eau]}),"
-        f"Pluie : {precipitation_mm} mm en 24h({noms_niveaux[niveau_pluie]})."
+        f"Niveau d'eau : {ratio*100:.0f}% du seuil d'alerte ({noms_niveaux[niveau_eau]}), "
+        f"Pluie : {precipitation_mm} mm en 24h ({noms_niveaux[niveau_pluie]})."
     )
-    return niveau , justification
+    return niveau, justification
 
-# print(assess_risk(120, 120))  # Exemple d'utilisation
 
 if __name__ == "__main__":
     scenarios = [
@@ -47,3 +56,9 @@ if __name__ == "__main__":
         resultat = "OK" if niveau == attendu else f"ERREUR (attendu {attendu})"
         print(f"{nom} : {niveau} → {resultat}")
         print(f"   {justification}")
+
+    # Test de la vérification des données
+    try:
+        assess_risk(50, 0, 10)   # seuil de 0 : impossible
+    except ValueError as e:
+        print("Erreur attendue :", e)

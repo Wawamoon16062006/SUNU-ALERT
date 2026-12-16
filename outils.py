@@ -20,6 +20,7 @@ import requests
 # OUTIL 1 : HEURE DE DAKAR
 # ---------------------------------------------------------
 
+from evaluer_zone import evaluer_zone
 def heure_dakar():
     """Renvoie la date et l'heure actuelles à Dakar."""
 
@@ -110,6 +111,9 @@ def chercher_dans_documents(mots):
         for _, nom, texte in trouves[:3]
     ) or "Rien trouvé dans les documents."
 
+def evaluer_risque_inondation(zone, scenario=""):
+    """Évalue le risque d'inondation d'une zone à partir du dataset."""   # AJOUT 2
+    return evaluer_zone(zone, scenario=scenario or None)
 
 # ---------------------------------------------------------
 # OUTIL 4 : CONSULTATION DE L'API SUNU ALERT
@@ -245,11 +249,26 @@ DESCRIPTIONS = [
                     }
                 },
                 "required": ["zone_id"]
+                          }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "evaluer_risque_inondation",
+            "description": "Évalue le risque d'inondation d'une zone.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "zone": {"type": "string"},
+                    "scenario": {"type": "string"}
+                },
+                "required": ["zone"]
             }
         }
     }
-
 ]
+
 
 
 # ---------------------------------------------------------
@@ -262,4 +281,5 @@ FONCTIONS = {
     "wikipedia": wikipedia,
     "chercher_dans_documents": chercher_dans_documents,
     "consulter_donnees_inondation": consulter_donnees_inondation
+    "evaluer_risque_inondation": evaluer_risque_inondation
 }
