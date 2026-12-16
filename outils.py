@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
-
+from evaluer_zone import evaluer_zone
 def heure_dakar():
     """Renvoie la date et l'heure actuelles à Dakar."""
     jours = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -42,6 +42,9 @@ def chercher_dans_documents(mots):
     trouves.sort(reverse=True)
     return "\n---\n".join(f"[{nom}] {texte}" for _, nom, texte in trouves[:3]) or "Rien trouvé dans les documents."
 
+def evaluer_risque_inondation(zone, scenario=""):
+    """Évalue le risque d'inondation d'une zone à partir du dataset."""   # AJOUT 2
+    return evaluer_zone(zone, scenario=scenario or None)
 
 # Ce que le modèle « voit » de chaque outil (nom, rôle, paramètres)
 DESCRIPTIONS = [
@@ -53,5 +56,14 @@ DESCRIPTIONS = [
     {"type": "function", "function": {"name": "chercher_dans_documents", "description": "Cherche dans les documents de l'école (règlement, FAQ, cours).",
                                       "parameters": {"type": "object", "properties": {"mots": {"type": "string", "description": "Les mots à chercher"}},
                                                      "required": ["mots"]}}},
+    # AJOUT 3
+    {"type": "function", "function": {
+        "name": "evaluer_risque_inondation",
+        "description": "Évalue le niveau de risque d'inondation (Faible, Moyen ou Elevé) d'un quartier du Sénégal, avec une justification. À utiliser dès qu'on demande le risque ou la vigilance pour un quartier.",
+        "parameters": {"type": "object", "properties": {
+            "zone": {"type": "string", "description": "Nom du quartier, ex. : Jaxaay 1"},
+            "scenario": {"type": "string", "description": "Facultatif : zone_calme, eau_proche_seuil, pluie_moyenne, pluie_extreme ou seuil_depasse"}},
+            "required": ["zone"]}}},
 ]
-FONCTIONS = {"heure_dakar": heure_dakar, "wikipedia": wikipedia, "chercher_dans_documents": chercher_dans_documents}
+FONCTIONS = {"heure_dakar": heure_dakar, "wikipedia": wikipedia, "chercher_dans_documents": chercher_dans_documents,
+             "evaluer_risque_inondation": evaluer_risque_inondation}   # AJOUT 4
