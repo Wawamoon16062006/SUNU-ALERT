@@ -280,6 +280,6 @@ FONCTIONS = {
     "heure_dakar": heure_dakar,
     "wikipedia": wikipedia,
     "chercher_dans_documents": chercher_dans_documents,
-    "consulter_donnees_inondation": consulter_donnees_inondation
+    "consulter_donnees_inondation": consulter_donnees_inondation,
     "evaluer_risque_inondation": evaluer_risque_inondation
 }
