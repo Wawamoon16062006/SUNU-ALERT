@@ -1,299 +1,272 @@
-
-"""
-Agent IA SUNU ALERT · Hackathon Agents IA ISI 2026
-
-Un agent IA est composé de :
-- un modèle : son cerveau ;
-- des instructions : son rôle ;
-- des outils : les actions qu'il peut effectuer ;
-- une mémoire : l'historique de la conversation.
-
-Cet agent peut notamment consulter les données de l'API SUNU ALERT.
-"""
-
+"""Agent SUNU ALERT · Hackathon ISI 2026 : modèle + instructions + outils (outils.py + 7 outils API) + mémoire."""
 import json
 import os
+import threading
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid4
 
+import requests
 from dotenv import load_dotenv
 from openai import OpenAI
 
+import evaluer_zone as ez
 import outils
-
-
-# ---------------------------------------------------------
-# 1. CONFIGURATION DU FOURNISSEUR IA
-# ---------------------------------------------------------
+from flood_risk import assess_risk
 
 load_dotenv()
-
-FOURNISSEUR = os.getenv("FOURNISSEUR", "groq")
-
+FOURNISSEUR, CLE = os.getenv("FOURNISSEUR", "groq"), os.getenv("GROQ_API_KEY", "").strip()
+_env = Path(__file__).parent / ".env"
+if not CLE and _env.exists():  # tolérance : .env contenant seulement « gsk_... » sans « GROQ_API_KEY= »
+    CLE = next((l.strip() for l in _env.read_text(encoding="utf-8-sig").splitlines() if l.strip().startswith("gsk_")), "")
+CLE_OK = FOURNISSEUR == "ollama" or (bool(CLE) and not CLE.startswith("VOTRE"))
 if FOURNISSEUR == "ollama":
-
-    client = OpenAI(
-        base_url="http://localhost:11434/v1",
-        api_key="ollama"
-    )
-
-    MODELE = os.getenv("MODELE", "qwen2.5:3b")
-
+    client, MODELE = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama"), os.getenv("MODELE", "qwen2.5:3b")
 else:
+    client, MODELE = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=CLE or "absente"), os.getenv("MODELE", "openai/gpt-oss-20b")
 
-    cle_api = os.getenv("GROQ_API_KEY")
+INSTRUCTIONS = """Tu es SUNU ALERT, l'agent IA de prévention des inondations au Sénégal. Réponds clairement, en 6 phrases maximum.
+Utilise les outils AVANT de répondre, n'invente jamais :
+- risque d'un quartier → evaluer_risque_inondation ; situation complète d'une zone → analyser_situation
+- quartiers proches d'une position GPS → rechercher_zones_proches ; alertes → consulter_alertes
+- notifications → consulter_notifications ; marquer lue → marquer_notification_lue (demande l'id si besoin)
+- signaler un problème → enregistrer_signalement ; lire les signalements → consulter_signalements
+- heure → heure_dakar ; lieux, définitions → wikipedia ; règlement → chercher_dans_documents
+Les données du projet sont SIMULÉES : dis-le toujours, ce n'est jamais une alerte officielle. Positions de quartiers approximatives.
+Si un outil échoue, dis-le. Sans position GPS, demande de cliquer sur « Me localiser ».
+Risque Moyen : vigilance. Risque Elevé : surélever les biens, éviter les zones inondées, se mettre en hauteur, appeler le 18 ou 1818."""
+LANGUES = {"fr": "", "en": "\nLANGUE : réponds en anglais simple.",
+           "wo": "\nLANGUE : réponds en wolof simple ; garde les noms de quartiers et mets les niveaux : Faible = Tuuti, Moyen = Diggu, Elevé = Rëy. Si tu doutes d'un mot, écris-le en français."}
 
-    if not cle_api:
-        raise ValueError(
-            "Clé GROQ_API_KEY introuvable. "
-            "Vérifiez votre fichier .env."
-        )
-
-    client = OpenAI(
-        base_url="https://api.groq.com/openai/v1",
-        api_key=cle_api
-    )
-
-    MODELE = os.getenv("MODELE", "openai/gpt-oss-20b")
-
-
-# ---------------------------------------------------------
-# 2. INSTRUCTIONS DE L'AGENT
-# ---------------------------------------------------------
-
-INSTRUCTIONS = """
-Tu es SUNU ALERT, un assistant intelligent de surveillance
-et d'information sur les risques d'inondation.
-
-Ton objectif est d'aider les utilisateurs à comprendre
-les informations disponibles sur les zones surveillées.
-
-Tu réponds toujours en français, de manière claire,
-simple et concise.
-
-UTILISATION DES OUTILS :
-
-1. Lorsque l'utilisateur demande des informations sur une zone,
-ses mesures de niveau d'eau ou ses signalements,
-utilise obligatoirement l'outil consulter_donnees_inondation.
-
-2. Transmets à cet outil l'identifiant exact de la zone.
-
-3. Base tes réponses sur les données réellement retournées
-par l'API SUNU ALERT.
-
-4. N'invente jamais de mesures, de signalements,
-de données météorologiques ou de niveaux de risque.
-
-5. Si les données sont absentes, anciennes ou indisponibles,
-indique-le clairement.
-
-6. Précise toujours lorsque les mesures sont simulées.
-Ne présente jamais une donnée simulée comme une mesure réelle.
-
-7. Si l'utilisateur ne précise pas la zone,
-demande-lui son identifiant de zone.
-
-SÉCURITÉ :
-
-Ne prétends jamais qu'une alerte réelle a été envoyée.
-Ne prétends jamais qu'une zone est sûre sans données suffisantes.
-Ne transforme pas une mesure isolée en prédiction certaine
-d'une inondation.
-
-Tu peux également utiliser tes autres outils pour obtenir
-l'heure, consulter Wikipédia ou rechercher dans les documents.
-"""
+# --- API FastAPI -------------------------------------------------------------
+API = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+_NOMS = ("dataset.json", "dataset__1_.json", "zones.json", "data/zones.json", "communication/data/zones.json")
+DATASET = next((p / n for p in (Path(__file__).parent, Path.cwd()) for n in _NOMS if (p / n).exists()), None)
 
 
-# ---------------------------------------------------------
-# 3. FONCTION PRINCIPALE DE L'AGENT
-# ---------------------------------------------------------
+def appel_api(methode, chemin, corps=None, **params):
+    """Vrai appel HTTP. Renvoie (json, None) ou (None, erreur lisible)."""
+    try:
+        r = requests.request(methode, API + chemin, params=params or None, json=corps, timeout=5)
+        r.raise_for_status()
+        return r.json(), None
+    except requests.exceptions.Timeout:
+        return None, f"délai dépassé ({API})"
+    except requests.exceptions.ConnectionError:
+        return None, f"API injoignable ({API}) : uvicorn communication.main:app --port 8000"
+    except requests.exceptions.HTTPError as e:
+        return None, f"erreur HTTP {e.response.status_code} : {e.response.text[:120]}"
+    except (requests.exceptions.RequestException, ValueError) as e:
+        return None, f"réponse invalide : {e}"
 
-def repondre(question, historique=None, max_etapes=5):
-    """
-    Fait réfléchir l'agent.
 
-    Étapes :
-    1. Reçoit la question.
-    2. Consulte le modèle IA.
-    3. Détermine si un outil est nécessaire.
-    4. Exécute l'outil demandé.
-    5. Transmet le résultat au modèle.
-    6. Renvoie la réponse finale.
+def niveau(eau, seuil, pluie):
+    """(Faible|Moyen|Elevé, justification) via assess_risk ; ('?', ...) si données incomplètes."""
+    try:
+        return assess_risk(float(eau), float(seuil), float(pluie or 0))
+    except (TypeError, ValueError):
+        return "?", "Données insuffisantes."
 
-    Renvoie :
-        (réponse, liste des outils utilisés)
-    """
 
-    messages = [
-        {
-            "role": "system",
-            "content": INSTRUCTIONS
-        }
-    ]
+def chercher_zones(latitude, longitude, rayon_km=5):
+    """GET /nearby-zones → (zones, erreur)."""
+    try:
+        lat, lon, ray = float(latitude), float(longitude), float(rayon_km)
+        assert -90 <= lat <= 90 and -180 <= lon <= 180 and 0 < ray <= 500
+    except (TypeError, ValueError, AssertionError):
+        return [], "coordonnées ou rayon invalides"
+    d, err = appel_api("GET", "/nearby-zones", latitude=lat, longitude=lon, radius_km=ray)
+    return (d["zones"], None) if d else ([], err)
 
-    messages += historique or []
 
-    messages.append({
-        "role": "user",
-        "content": question
-    })
+def dernieres(alertes):
+    """Dernière alerte de chaque zone, la plus récente d'abord."""
+    par_zone = {}
+    for a in sorted(alertes, key=lambda a: str(a["timestamp"])):
+        par_zone[a["zone_id"]] = a
+    return sorted(par_zone.values(), key=lambda a: str(a["timestamp"]), reverse=True)
 
+
+def resoudre_zone(nom):
+    """Nom de quartier (ou zone_id) → (zone_id, erreur)."""
+    if DATASET is None:
+        return str(nom).strip(), None
+    z = ez.chercher_zone(str(nom), ez.charger_mesures(DATASET))
+    if len(z) == 1:
+        return next(iter(z)), None
+    return None, f"aucune zone pour « {nom} »" if not z else f"précisez le quartier : {', '.join(sorted(set(z.values()))[:8])}"
+
+
+def quartiers():
+    """[(« Quartier (Commune) », zone_id)] : depuis le dataset, sinon depuis les zones connues de l'API."""
+    if DATASET:
+        return sorted({(f"{m['quartier']} ({m['commune']})", m["zone_id"]) for m in ez.charger_mesures(DATASET)})
+    z = (appel_api("GET", "/zones")[0] or {}).get("zones", [])
+    return sorted({(f"{q['quartier'] or q['zone_id']} ({q['commune']})", q["zone_id"]) for q in z})
+
+
+def _info(x):
+    return f"{str(x['timestamp'])[:16].replace('T', ' ')}, donnée {'RÉELLE' if x['source'] == 'real' else 'SIMULÉE'}"
+
+
+# --- Signalements : sauvegarde durable (l'API les garde seulement en mémoire) -----
+STORE, _verrou = Path(__file__).parent / "signalements.json", threading.Lock()
+
+
+def _lire():
+    try:
+        return json.loads(STORE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def _sauver(rapport):
+    with _verrou:  # écriture atomique
+        tmp = STORE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_lire() + [rapport], ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, STORE)
+
+
+def synchroniser():
+    """Renvoie à l'API les signalements sauvegardés qu'elle a perdus (redémarrage)."""
+    locaux = _lire()
+    for zid in {r["zone_id"] for r in locaux}:
+        d, err = appel_api("GET", f"/reports/{zid}")
+        if err:
+            return
+        connus = {r["report_id"] for r in d["reports"]}
+        for r in locaux:
+            if r["zone_id"] == zid and r["report_id"] not in connus:
+                appel_api("POST", "/reports", corps=r)
+
+
+def signalements(zid):
+    """(liste API + fichier sans doublon, erreur si rien d'affichable)."""
+    synchroniser()
+    d, err = appel_api("GET", f"/reports/{zid}")
+    tous = {r["report_id"]: r for r in _lire() + (d or {}).get("reports", []) if r["zone_id"] == zid}
+    return sorted(tous.values(), key=lambda r: str(r["timestamp"]), reverse=True), (None if tous else err)
+
+
+# --- Les outils API ------------------------------------------------------------
+def rechercher_zones_proches(latitude, longitude, rayon_km=5):
+    zones, err = chercher_zones(latitude, longitude, rayon_km)
+    if err or not zones:
+        return f"Erreur : {err}." if err else f"Aucun quartier surveillé dans {rayon_km} km."
+    return f"{len(zones)} quartier(s). DONNÉES SIMULÉES, positions approximatives.\n" + "\n".join(
+        f"- {z['quartier']} ({z['commune']}, {z['region']}) à {z['distance_km']} km. Scénarios : " +
+        ", ".join(f"{k} → {niveau(s['water_level_cm'], s['alerte_level_cm'], s['precipitation_mm'])[0]}" for k, s in z["scenarios"].items())
+        for z in zones[:8])
+
+
+def consulter_alertes():
+    d, err = appel_api("GET", "/alerts")
+    zones = dernieres(d["alerts"]) if d else []
+    if err or not zones:
+        return f"Erreur : {err}." if err else "Aucune alerte enregistrée."
+    return f"{d['total_alerts']} alerte(s), {len(zones)} quartier(s) :\n" + "\n".join(
+        f"- {a['quartier'] or a['zone_id']} ({a['commune']}) : {a['alert']['alert_level']}, eau {a['water_level_cm']} cm / seuil "
+        f"{a['alerte_level_cm']} cm ({_info(a)})" for a in zones[:10])
+
+
+def consulter_notifications():
+    d, err = appel_api("GET", "/notifications")
+    if err or not d["notifications"]:
+        return f"Erreur : {err}." if err else "Aucune notification."
+    return f"{d['total']} notification(s), {d['unread']} non lue(s) :\n" + "\n".join(
+        f"- [{'LUE' if n['read'] else 'NON LUE'}] id={n['notification_id']} · {n['quartier'] or n['zone_id']} : {n['message']} ({_info(n)})"
+        for n in d["notifications"][::-1][:10])
+
+
+def marquer_notification_lue(notification_id):
+    nid = str(notification_id or "").strip()
+    err = appel_api("PATCH", f"/notifications/{nid}/read")[1] if nid else "identifiant manquant"
+    return f"Erreur : {err}." if err else "Notification marquée comme lue."
+
+
+def enregistrer_signalement(zone, description):
+    zid, err = resoudre_zone(zone)
+    if err or not str(description or "").strip():
+        return f"Erreur : {err or 'description manquante'}."
+    rapport = dict(report_id=str(uuid4()), zone_id=zid, description=str(description).strip()[:500],
+                   timestamp=datetime.now(timezone.utc).isoformat(), source="real", verification_status="unverified")
+    try:
+        _sauver(rapport)  # d'abord sur disque : rien n'est perdu même si l'API est éteinte
+    except OSError as e:
+        return f"Erreur : sauvegarde impossible ({e})."
+    err = appel_api("POST", "/reports", corps=rapport)[1]
+    return (f"Signalement sauvegardé pour {zid} (NON VÉRIFIÉ). API injoignable : envoi automatique à son retour." if err
+            else f"Signalement enregistré pour {zid} (citoyen, NON VÉRIFIÉ) et sauvegardé.")
+
+
+def consulter_signalements(zone):
+    zid, err = resoudre_zone(zone)
+    rs, err = signalements(zid) if not err else ([], err)
+    if err:
+        return f"Erreur : {err}."
+    return f"{len(rs)} signalement(s) pour {zid} :\n" + "\n".join(
+        f"- [{'VÉRIFIÉ' if r['verification_status'] == 'verified' else 'NON VÉRIFIÉ'}] {_info(r)} : {r['description']}" for r in rs[:10]) if rs else f"Aucun signalement pour {zid}."
+
+
+def analyser_situation(zone):
+    zid, err = resoudre_zone(zone)
+    synchroniser()
+    d, err = appel_api("GET", f"/agent-input/{zid}") if not err else (None, err)
+    if err:
+        return f"Erreur : {err}."
+    ms, rs, lignes = d["measurements"], d["reports"], [f"Situation de {zid} :"]
+    if ms:
+        m = max(ms, key=lambda m: str(m["timestamp"]))
+        niv, just = niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])
+        lignes += [f"- Dernière mesure ({_info(m)}), {'récente' if d['data_fresh'] else 'ANCIENNE, prudence'} : eau {m['water_level_cm']} cm / seuil {m['alerte_level_cm']} cm.",
+                   f"- Risque {niv} : {just}", f"- Alerte de l'API : {d['alert']['alert_level']}."]
+    else:
+        lignes.append("- Aucune mesure reçue (voir evaluer_risque_inondation pour les scénarios du dataset).")
+    return "\n".join(lignes + [f"- {len(rs)} signalement(s), {sum(r['verification_status'] == 'verified' for r in rs)} vérifié(s)."])
+
+
+def _outil(nom, desc, **p):
+    return {"type": "function", "function": {"name": nom, "description": desc, "parameters": {
+        "type": "object", "properties": {k: {"type": t, "description": k} for k, t in p.items()}, "required": [k for k in p if k != "rayon_km"]}}}
+
+
+outils.DESCRIPTIONS += [
+    _outil("rechercher_zones_proches", "Quartiers surveillés proches d'une position GPS (/nearby-zones).", latitude="number", longitude="number", rayon_km="number"),
+    _outil("consulter_alertes", "Alertes d'inondation enregistrées."),
+    _outil("consulter_notifications", "Notifications reçues, lues et non lues, avec identifiant."),
+    _outil("marquer_notification_lue", "Marque une notification comme lue.", notification_id="string"),
+    _outil("enregistrer_signalement", "Enregistre un signalement citoyen pour un quartier.", zone="string", description="string"),
+    _outil("consulter_signalements", "Liste les signalements d'un quartier.", zone="string"),
+    _outil("analyser_situation", "Analyse un quartier : mesure, risque, alerte, signalements.", zone="string"),
+]
+outils.FONCTIONS.update({f.__name__: f for f in (rechercher_zones_proches, consulter_alertes, consulter_notifications, marquer_notification_lue,
+                                                 enregistrer_signalement, consulter_signalements, analyser_situation)})
+# même outil de risque que outils.py, mais qui trouve dataset.json ou dataset__1_.json
+outils.FONCTIONS["evaluer_risque_inondation"] = lambda zone, scenario="": (
+    ez.evaluer_zone(zone, scenario or None, DATASET) if DATASET else "Erreur : dataset.json introuvable.")
+
+
+# --- Boucle de l'agent -------------------------------------------------------
+def repondre(question, historique=None, max_etapes=6, langue="fr"):
+    """Renvoie (réponse, outils utilisés)."""
+    if not CLE_OK:
+        return "⚠️ Clé d'API absente : renseignez GROQ_API_KEY dans le fichier .env puis relancez.", []
+    messages = [{"role": "system", "content": INSTRUCTIONS + LANGUES.get(langue, "")}, *(historique or []), {"role": "user", "content": question}]
     utilises = []
-
     for _ in range(max_etapes):
-
         try:
-
-            # Le modèle analyse la question
-            # et décide s'il doit utiliser un outil.
-
-            r = client.chat.completions.create(
-                model=MODELE,
-                messages=messages,
-                tools=outils.DESCRIPTIONS
-            )
-
+            msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS).choices[0].message
         except Exception as e:
-
-            return (
-                f"Désolé, le modèle ne répond pas "
-                f"({type(e).__name__}). "
-                "Vérifiez votre clé API et votre connexion.",
-                utilises
-            )
-
-        msg = r.choices[0].message
-
-        # -------------------------------------------------
-        # 4. SI AUCUN OUTIL N'EST NÉCESSAIRE
-        # -------------------------------------------------
-
+            return f"Désolé, le modèle ne répond pas ({type(e).__name__}). Vérifiez votre clé et votre connexion.", utilises
         if not msg.tool_calls:
-
-            return msg.content or "Je n'ai pas pu générer de réponse.", utilises
-
-        # -------------------------------------------------
-        # 5. SI LE MODÈLE DEMANDE UN OUTIL
-        # -------------------------------------------------
-
-        messages.append({
-            "role": "assistant",
-            "content": msg.content or "",
-            "tool_calls": [
-                {
-                    "id": t.id,
-                    "type": "function",
-                    "function": {
-                        "name": t.function.name,
-                        "arguments": t.function.arguments
-                    }
-                }
-                for t in msg.tool_calls
-            ]
-        })
-
-        # -------------------------------------------------
-        # 6. EXÉCUTION DES OUTILS
-        # -------------------------------------------------
-
-        for appel in msg.tool_calls:
-
-            nom = appel.function.name
-
+            return msg.content or "", utilises
+        messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
+            {"id": t.id, "type": "function", "function": {"name": t.function.name, "arguments": t.function.arguments}} for t in msg.tool_calls]})
+        for t in msg.tool_calls:
             try:
-
-                # Récupération des paramètres transmis
-                # par le modèle IA.
-
-                args = json.loads(
-                    appel.function.arguments or "{}"
-                )
-
-                # Vérification de l'existence de l'outil.
-
-                if nom not in outils.FONCTIONS:
-                    raise ValueError(
-                        f"Outil inconnu : {nom}"
-                    )
-
-                # Exécution de la fonction Python.
-
-                resultat = outils.FONCTIONS[nom](**args)
-
+                res = outils.FONCTIONS[t.function.name](**json.loads(t.function.arguments or "{}"))
             except Exception as e:
-
-                resultat = (
-                    f"Erreur lors de l'exécution de l'outil "
-                    f"{nom} : {type(e).__name__} - {e}"
-                )
-
-            utilises.append(nom)
-
-            # Le résultat est transmis au modèle IA
-            # pour qu'il puisse formuler sa réponse.
-
-            messages.append({
-                "role": "tool",
-                "tool_call_id": appel.id,
-                "content": str(resultat)[:4000]
-            })
-
-    return (
-        "Je n'ai pas réussi à terminer ma réponse. "
-        "Veuillez reformuler votre question.",
-        utilises
-    )
-
-
-# ---------------------------------------------------------
-# 7. LANCEMENT DE L'AGENT DANS LE TERMINAL
-# ---------------------------------------------------------
-
-if __name__ == "__main__":
-
-    print("\n======================================")
-    print("       SUNU ALERT - AGENT IA")
-    print("======================================")
-
-    print(f"Fournisseur : {FOURNISSEUR}")
-    print(f"Modèle      : {MODELE}")
-
-    print("\nAgent prêt !")
-    print("Tapez 'quitter' pour arrêter.\n")
-
-    historique = []
-
-    while True:
-
-        question = input("\nVous : ").strip()
-
-        if question.lower() in ("quitter", "exit", ""):
-            print("\nArrêt de SUNU ALERT. À bientôt !")
-            break
-
-        reponse, outils_utilises = repondre(
-            question,
-            historique
-        )
-
-        print(f"\nSUNU ALERT : {reponse}")
-
-        if outils_utilises:
-
-            print(
-                "\nOutils utilisés : "
-                + ", ".join(outils_utilises)
-            )
-
-        # Conservation de la conversation.
-
-        historique += [
-            {
-                "role": "user",
-                "content": question
-            },
-            {
-                "role": "assistant",
-                "content": reponse
-            }
-        ]
+                res = f"Erreur de l'outil {t.function.name} : {e}"
+            utilises.append(t.function.name)
+            messages.append({"role": "tool", "tool_call_id": t.id, "content": str(res)[:4000]})
+    return "Je n'ai pas réussi à finir. Reformulez la question.", utilises
