@@ -30,9 +30,971 @@
     "KOLDA": "https://www.dakaractu.com/Fortes-pluies-a-Kolda-Entre-inondations-destructions-de-rizieres_a253336.html",
     "SEDHIOU": "https://www.lactuacho.com/sedhiou-une-forte-pluie-fait-des-degats-a-diende-une-cinquantaine-de-maisons-endommagees/",
     "ZIGUINCHOR": "https://www.xibaaru.sn/inondations-a-ziguinchor-soumaila-manga-explique-pourquoi-le-mal-persiste/",
-    "ZIGUINCHOR_GOUMEL": "https://www.seneweb.com/en/news/Societe/il-pleut-des-cordes-sur-ziguinchor-goumel-devaste_n_445894.html"
+    "ZIGUINCHOR_GOUMEL": "https://www.seneweb.com/en/news/Societe/il-pleut-des-cordes-sur-ziguinchor-goumel-devaste_n_445894.html",
+    "YOFF_2026": "https://lesoleil.sn/actualites/societe-fait-divers/inondations-a-yoff-le-maire-seydina-issa-laye-sambe-au-chevet-des-populations-impactees/",
+    "GRAND_YOFF_2026": "https://www.senenews.com/actualites/fortes-pluies-a-grand-yoff-un-mort-quatre-blesses-et-dimportants-degats_601970.html"
   },
   "mesures": [
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Faible",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 28,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 45,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 62,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 80,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 15,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 30,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 45,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 60,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 24,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 48,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 71,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 95,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 40,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 70,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 100,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "latitude": 14.7493,
+      "longitude": -17.47059,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 130,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Faible",
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 28,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 45,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 62,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 80,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 15,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 30,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 45,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 60,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 24,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 48,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 71,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 95,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 40,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 70,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 100,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "region": "Dakar",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "latitude": 14.7367,
+      "longitude": -17.4528,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 130,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "GRAND_YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "zone_calme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Faible",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 28,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 45,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 62,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "eau_proche_seuil",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 80,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 15,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 30,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 45,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_moyenne",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 60,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Moyen",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 24,
+      "water_level_cm": 15,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 48,
+      "water_level_cm": 20,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 71,
+      "water_level_cm": 25,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "pluie_extreme",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 95,
+      "water_level_cm": 30,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T12:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 40,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T13:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 70,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T14:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 100,
+      "alerte_level_cm": 100,
+      "niveau_attendu": null,
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
+    {
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "region": "Dakar",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "latitude": 14.75284,
+      "longitude": -17.45945,
+      "scenario": "seuil_depasse",
+      "timestamp": "2026-08-20T15:00:00",
+      "precipitation_mm": 0,
+      "water_level_cm": 130,
+      "alerte_level_cm": 100,
+      "niveau_attendu": "Elevé",
+      "source": "simulated",
+      "source_zone": "YOFF_2026"
+    },
     {
       "zone_id": "DAKAR_JAXAAY_1",
       "region": "Dakar",
@@ -19557,6 +20519,36 @@
   "signalements": [
     {
       "report_id": "R001",
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
+      "timestamp": "2026-08-20T15:00:00",
+      "description": "Quelques flaques, on circule normalement.",
+      "status": "non verifie",
+      "source": "simulated"
+    },
+    {
+      "report_id": "R002",
+      "zone_id": "DAKAR_GRAND_YOFF",
+      "commune": "Grand Yoff",
+      "quartier": "Grand Yoff",
+      "timestamp": "2026-08-20T15:00:00",
+      "description": "Quelques flaques, on circule normalement.",
+      "status": "non verifie",
+      "source": "simulated"
+    },
+    {
+      "report_id": "R003",
+      "zone_id": "DAKAR_NORD_FOIRE",
+      "commune": "Yoff",
+      "quartier": "Nord Foire",
+      "timestamp": "2026-08-20T15:00:00",
+      "description": "Quelques flaques, on circule normalement.",
+      "status": "non verifie",
+      "source": "simulated"
+    },
+    {
+      "report_id": "R004",
       "zone_id": "DAKAR_JAXAAY_1",
       "commune": "Keur Massar",
       "quartier": "Jaxaay 1",
@@ -19566,7 +20558,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R002",
+      "report_id": "R005",
       "zone_id": "DAKAR_TAWFEKH_YAKAAR",
       "commune": "Keur Massar",
       "quartier": "Tawfekh Yakaar",
@@ -19576,7 +20568,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R003",
+      "report_id": "R006",
       "zone_id": "DAKAR_THIAROYE_SUR_MER",
       "commune": "Pikine",
       "quartier": "Thiaroye sur Mer",
@@ -19586,7 +20578,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R004",
+      "report_id": "R007",
       "zone_id": "DAKAR_YEUMBEUL_NORD",
       "commune": "Pikine",
       "quartier": "Yeumbeul Nord",
@@ -19596,7 +20588,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R005",
+      "report_id": "R008",
       "zone_id": "DAKAR_WAKHINANE_NIMZATT",
       "commune": "Guédiawaye",
       "quartier": "Wakhinane Nimzatt",
@@ -19606,7 +20598,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R006",
+      "report_id": "R009",
       "zone_id": "DAKAR_MÉDINA_GOUNASS",
       "commune": "Guédiawaye",
       "quartier": "Médina Gounass",
@@ -19616,7 +20608,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R007",
+      "report_id": "R010",
       "zone_id": "DAKAR_VIEILLE_VILLE",
       "commune": "Rufisque",
       "quartier": "Vieille ville",
@@ -19626,7 +20618,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R008",
+      "report_id": "R011",
       "zone_id": "THIÈS_MÉDINA_FALL",
       "commune": "Thiès",
       "quartier": "Médina Fall",
@@ -19636,7 +20628,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R009",
+      "report_id": "R012",
       "zone_id": "THIÈS_RANDOULÈNE",
       "commune": "Thiès",
       "quartier": "Randoulène",
@@ -19646,7 +20638,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R010",
+      "report_id": "R013",
       "zone_id": "THIÈS_KEUR_ISSA",
       "commune": "Thiès",
       "quartier": "Keur Issa",
@@ -19656,7 +20648,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R011",
+      "report_id": "R014",
       "zone_id": "THIÈS_ESCALE",
       "commune": "Mbour",
       "quartier": "Escale",
@@ -19666,7 +20658,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R012",
+      "report_id": "R015",
       "zone_id": "THIÈS_GOUYE_MOURIDE",
       "commune": "Mbour",
       "quartier": "Gouye Mouride",
@@ -19676,7 +20668,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R013",
+      "report_id": "R016",
       "zone_id": "THIÈS_THIAMASSAS",
       "commune": "Mbour",
       "quartier": "Thiamassas",
@@ -19686,7 +20678,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R014",
+      "report_id": "R017",
       "zone_id": "THIÈS_SANTHIE",
       "commune": "Joal-Fadiouth",
       "quartier": "Santhie",
@@ -19696,7 +20688,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R015",
+      "report_id": "R018",
       "zone_id": "THIÈS_TILÈNE",
       "commune": "Joal-Fadiouth",
       "quartier": "Tilène",
@@ -19706,7 +20698,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R016",
+      "report_id": "R019",
       "zone_id": "THIÈS_NGOLNACK",
       "commune": "Joal-Fadiouth",
       "quartier": "Ngolnack",
@@ -19716,7 +20708,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R017",
+      "report_id": "R020",
       "zone_id": "DIOURBEL_PARIS_3",
       "commune": "Diourbel",
       "quartier": "Paris 3",
@@ -19726,7 +20718,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R018",
+      "report_id": "R021",
       "zone_id": "DIOURBEL_MÉDINATOUL",
       "commune": "Diourbel",
       "quartier": "Médinatoul",
@@ -19736,7 +20728,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R019",
+      "report_id": "R022",
       "zone_id": "DIOURBEL_CITÉ_BASSE",
       "commune": "Diourbel",
       "quartier": "Cité Basse",
@@ -19746,7 +20738,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R020",
+      "report_id": "R023",
       "zone_id": "DIOURBEL_FÉTO",
       "commune": "Touba",
       "quartier": "Féto",
@@ -19756,7 +20748,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R021",
+      "report_id": "R024",
       "zone_id": "DIOURBEL_NGUIRANÈNE",
       "commune": "Touba",
       "quartier": "Nguiranène",
@@ -19766,7 +20758,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R022",
+      "report_id": "R025",
       "zone_id": "DIOURBEL_KEUR_NIANG",
       "commune": "Touba",
       "quartier": "Keur Niang",
@@ -19776,7 +20768,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R023",
+      "report_id": "R026",
       "zone_id": "FATICK_DOREL",
       "commune": "Fatick",
       "quartier": "Dorel",
@@ -19786,7 +20778,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R024",
+      "report_id": "R027",
       "zone_id": "FATICK_DAROU_RAHMANE",
       "commune": "Fatick",
       "quartier": "Darou Rahmane",
@@ -19796,7 +20788,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R025",
+      "report_id": "R028",
       "zone_id": "FATICK_PEULGA",
       "commune": "Fatick",
       "quartier": "Peulga",
@@ -19806,7 +20798,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R026",
+      "report_id": "R029",
       "zone_id": "KAOLACK_MÉDINA_MBABA",
       "commune": "Kaolack",
       "quartier": "Médina Mbaba",
@@ -19816,7 +20808,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R027",
+      "report_id": "R030",
       "zone_id": "KAOLACK_LÉONA",
       "commune": "Kaolack",
       "quartier": "Léona",
@@ -19826,7 +20818,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R028",
+      "report_id": "R031",
       "zone_id": "KAOLACK_NGANE",
       "commune": "Kaolack",
       "quartier": "Ngane",
@@ -19836,7 +20828,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R029",
+      "report_id": "R032",
       "zone_id": "KAFFRINE_DIAMAGUÈNE_CENTRE",
       "commune": "Kaffrine",
       "quartier": "Diamaguène Centre",
@@ -19846,7 +20838,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R030",
+      "report_id": "R033",
       "zone_id": "KAFFRINE_CAMPEMENT",
       "commune": "Koungheul",
       "quartier": "Campement",
@@ -19856,7 +20848,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R031",
+      "report_id": "R034",
       "zone_id": "KAFFRINE_BAMBA_MODOU_COURA",
       "commune": "Koungheul",
       "quartier": "Bamba Modou Coura",
@@ -19866,7 +20858,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R032",
+      "report_id": "R035",
       "zone_id": "LOUGA_SANTHIABA_SUD",
       "commune": "Louga",
       "quartier": "Santhiaba Sud",
@@ -19876,7 +20868,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R033",
+      "report_id": "R036",
       "zone_id": "LOUGA_KEUR_SERIGNE_LOUGA",
       "commune": "Louga",
       "quartier": "Keur Serigne Louga",
@@ -19886,7 +20878,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R034",
+      "report_id": "R037",
       "zone_id": "LOUGA_MONTAGNE",
       "commune": "Louga",
       "quartier": "Montagne",
@@ -19896,7 +20888,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R035",
+      "report_id": "R038",
       "zone_id": "SAINT-LOUIS_KHAR_YALLA",
       "commune": "Saint-Louis",
       "quartier": "Khar Yalla",
@@ -19906,7 +20898,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R036",
+      "report_id": "R039",
       "zone_id": "SAINT-LOUIS_GUINAW_RAIL",
       "commune": "Saint-Louis",
       "quartier": "Guinaw Rail",
@@ -19916,7 +20908,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R037",
+      "report_id": "R040",
       "zone_id": "SAINT-LOUIS_DIAMINAR",
       "commune": "Saint-Louis",
       "quartier": "Diaminar",
@@ -19926,7 +20918,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R038",
+      "report_id": "R041",
       "zone_id": "SAINT-LOUIS_MÉDINA_DAROU",
       "commune": "Saint-Louis",
       "quartier": "Médina Darou",
@@ -19936,7 +20928,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R039",
+      "report_id": "R042",
       "zone_id": "SAINT-LOUIS_GUADALKHOUT",
       "commune": "Richard-Toll",
       "quartier": "Guadalkhout",
@@ -19946,7 +20938,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R040",
+      "report_id": "R043",
       "zone_id": "MATAM_SOUBALO",
       "commune": "Matam",
       "quartier": "Soubalo",
@@ -19956,7 +20948,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R041",
+      "report_id": "R044",
       "zone_id": "MATAM_GANDE",
       "commune": "Matam",
       "quartier": "Gande",
@@ -19966,7 +20958,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R042",
+      "report_id": "R045",
       "zone_id": "MATAM_TIAYDE",
       "commune": "Matam",
       "quartier": "Tiayde",
@@ -19976,7 +20968,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R043",
+      "report_id": "R046",
       "zone_id": "MATAM_QUARTIER_MODERNE",
       "commune": "Ourossogui",
       "quartier": "Quartier moderne",
@@ -19986,7 +20978,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R044",
+      "report_id": "R047",
       "zone_id": "TAMBACOUNDA_PONT",
       "commune": "Tambacounda",
       "quartier": "Pont",
@@ -19996,7 +20988,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R045",
+      "report_id": "R048",
       "zone_id": "TAMBACOUNDA_ABATTOIRS",
       "commune": "Tambacounda",
       "quartier": "Abattoirs",
@@ -20006,7 +20998,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R046",
+      "report_id": "R049",
       "zone_id": "TAMBACOUNDA_MÉDINA_COURA",
       "commune": "Tambacounda",
       "quartier": "Médina Coura",
@@ -20016,7 +21008,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R047",
+      "report_id": "R050",
       "zone_id": "TAMBACOUNDA_DÉPÔT",
       "commune": "Tambacounda",
       "quartier": "Dépôt",
@@ -20026,7 +21018,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R048",
+      "report_id": "R051",
       "zone_id": "TAMBACOUNDA_BAKEL_COURA",
       "commune": "Bakel",
       "quartier": "Bakel Coura",
@@ -20036,7 +21028,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R049",
+      "report_id": "R052",
       "zone_id": "TAMBACOUNDA_DAR_SALAM",
       "commune": "Bakel",
       "quartier": "Dar Salam",
@@ -20046,7 +21038,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R050",
+      "report_id": "R053",
       "zone_id": "KÉDOUGOU_GOMBA",
       "commune": "Kédougou",
       "quartier": "Gomba",
@@ -20056,7 +21048,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R051",
+      "report_id": "R054",
       "zone_id": "KÉDOUGOU_DALABA",
       "commune": "Kédougou",
       "quartier": "Dalaba",
@@ -20066,7 +21058,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R052",
+      "report_id": "R055",
       "zone_id": "KÉDOUGOU_MOSQUÉE",
       "commune": "Kédougou",
       "quartier": "Mosquée",
@@ -20076,7 +21068,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R053",
+      "report_id": "R056",
       "zone_id": "KOLDA_SARÉ_KÉMO",
       "commune": "Kolda",
       "quartier": "Saré Kémo",
@@ -20086,7 +21078,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R054",
+      "report_id": "R057",
       "zone_id": "KOLDA_SINTHIANG_TOUNTOUROUNG",
       "commune": "Kolda",
       "quartier": "Sinthiang Tountouroung",
@@ -20096,7 +21088,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R055",
+      "report_id": "R058",
       "zone_id": "SÉDHIOU_BLOC_GARAGE",
       "commune": "Diendé",
       "quartier": "Bloc garage",
@@ -20106,7 +21098,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R056",
+      "report_id": "R059",
       "zone_id": "SÉDHIOU_AYNOU_SALAM",
       "commune": "Diendé",
       "quartier": "Aynou Salam",
@@ -20116,7 +21108,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R057",
+      "report_id": "R060",
       "zone_id": "SÉDHIOU_DIENDÉ-VILLE",
       "commune": "Diendé",
       "quartier": "Diendé-ville",
@@ -20126,7 +21118,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R058",
+      "report_id": "R061",
       "zone_id": "ZIGUINCHOR_GOUMEL",
       "commune": "Ziguinchor",
       "quartier": "Goumel",
@@ -20136,7 +21128,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R059",
+      "report_id": "R062",
       "zone_id": "ZIGUINCHOR_BELFORT",
       "commune": "Ziguinchor",
       "quartier": "Belfort",
@@ -20146,7 +21138,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R060",
+      "report_id": "R063",
       "zone_id": "ZIGUINCHOR_SANTHIABA",
       "commune": "Ziguinchor",
       "quartier": "Santhiaba",
@@ -20156,7 +21148,7 @@
       "source": "simulated"
     },
     {
-      "report_id": "R061",
+      "report_id": "R064",
       "zone_id": "ZIGUINCHOR_KANDÉ",
       "commune": "Ziguinchor",
       "quartier": "Kandé",
@@ -20166,10 +21158,10 @@
       "source": "simulated"
     },
     {
-      "report_id": "R062",
-      "zone_id": "THIÈS_KEUR_ISSA",
-      "commune": "Thiès",
-      "quartier": "Keur Issa",
+      "report_id": "R065",
+      "zone_id": "DAKAR_OUEST_FOIRE",
+      "commune": "Yoff",
+      "quartier": "Ouest Foire",
       "timestamp": "2026-08-20T15:00:00",
       "description": "La rue est inondée, l'eau arrive aux genoux.",
       "status": "non verifie",

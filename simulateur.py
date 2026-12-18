@@ -31,12 +31,17 @@ SOURCES = {
     "SEDHIOU": "https://www.lactuacho.com/sedhiou-une-forte-pluie-fait-des-degats-a-diende-une-cinquantaine-de-maisons-endommagees/",
     "ZIGUINCHOR": "https://www.xibaaru.sn/inondations-a-ziguinchor-soumaila-manga-explique-pourquoi-le-mal-persiste/",
     "ZIGUINCHOR_GOUMEL": "https://www.seneweb.com/en/news/Societe/il-pleut-des-cordes-sur-ziguinchor-goumel-devaste_n_445894.html",
+    "YOFF_2026": "https://lesoleil.sn/actualites/societe-fait-divers/inondations-a-yoff-le-maire-seydina-issa-laye-sambe-au-chevet-des-populations-impactees/",
+    "GRAND_YOFF_2026": "https://www.senenews.com/actualites/fortes-pluies-a-grand-yoff-un-mort-quatre-blesses-et-dimportants-degats_601970.html",
 }
 
 # (région, commune, quartier, latitude, longitude, source)
 # Chaque quartier est cité comme inondé dans la source indiquée.
 # Les coordonnées sont celles de la COMMUNE (ou de la ville voisine), approximatives.
 ZONES = [
+    ("Dakar", "Yoff", "Ouest Foire", 14.74930, -17.47059, "YOFF_2026"),
+    ("Dakar", "Grand Yoff", "Grand Yoff", 14.73670, -17.45280, "GRAND_YOFF_2026"),
+    ("Dakar", "Yoff", "Nord Foire", 14.75284, -17.45945, "YOFF_2026"),
     ("Dakar", "Keur Massar", "Jaxaay 1", 14.78, -17.31, "RAPPORT_2020"),
     ("Dakar", "Keur Massar", "Tawfekh Yakaar", 14.78, -17.31, "RAPPORT_2020"),
     ("Dakar", "Pikine", "Thiaroye sur Mer", 14.75, -17.39, "RAPPORT_2020"),
