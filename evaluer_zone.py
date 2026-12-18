@@ -59,6 +59,14 @@ def evaluer_zone(nom_zone, scenario=None, chemin=CHEMIN_DATASET):
         return f"Plusieurs zones correspondent à « {nom_zone} » : {liste}. Précisez le quartier."
 
     zone_id = next(iter(zones))
+    
+    if not scenario:
+        return (
+            f"Zone : {zones[zone_id]} ({zone_id}). "
+            "Aucun scénario de simulation précisé. "
+            "Pour connaître la situation actuelle, consultez les mesures de l'API. "
+            "Pour une simulation, précisez un scénario."
+        )
     candidates = [m for m in mesures if m["zone_id"] == zone_id
                   and (scenario is None or m["scenario"] == scenario)]
     if not candidates:

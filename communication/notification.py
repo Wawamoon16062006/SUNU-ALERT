@@ -39,6 +39,11 @@ def traiter_alerte(measurement, alert):
                 "read": False
             }
 
+            notifications[:] = [
+                n for n in notifications
+                if n["zone_id"] != zone_id
+            ]
+
             notifications.append(notification)
             active_alerts[zone_id] = True
 

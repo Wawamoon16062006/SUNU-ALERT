@@ -8,19 +8,21 @@ Un outil permet à l'agent d'effectuer une action :
 - chercher dans les documents ;
 - consulter les données d'inondation fournies par l'API SUNU ALERT.
 """
-
+import os
+from dotenv import load_dotenv
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
 
 import requests
+load_dotenv()
 
 
 # ---------------------------------------------------------
 # OUTIL 1 : HEURE DE DAKAR
 # ---------------------------------------------------------
 
-from evaluer_zone import evaluer_zone
+from evaluer_zone import evaluer_zone, charger_mesures, chercher_zone
 def heure_dakar():
     """Renvoie la date et l'heure actuelles à Dakar."""
 
@@ -112,8 +114,30 @@ def chercher_dans_documents(mots):
     ) or "Rien trouvé dans les documents."
 
 def evaluer_risque_inondation(zone, scenario=""):
-    """Évalue le risque d'inondation d'une zone à partir du dataset."""   # AJOUT 2
-    return evaluer_zone(zone, scenario=scenario or None)
+    """Consulte le risque actuel ou évalue un scénario simulé."""
+
+    scenario = (scenario or "").strip()
+
+    if scenario:
+        return evaluer_zone(zone, scenario=scenario)
+
+    try:
+        mesures = charger_mesures()
+    except (OSError, ValueError):
+        return "Impossible de charger le dataset."
+
+    zones = chercher_zone(zone, mesures)
+
+    if not zones:
+        return f"Aucune zone trouvée pour {zone}."
+
+    if len(zones) > 1:
+        liste = ", ".join(sorted(set(zones.values())))
+        return f"Plusieurs zones correspondent : {liste}. Précisez le quartier."
+
+    zone_id = next(iter(zones))
+
+    return consulter_donnees_inondation(zone_id)
 
 # ---------------------------------------------------------
 # OUTIL 4 : CONSULTATION DE L'API SUNU ALERT
@@ -130,7 +154,9 @@ def consulter_donnees_inondation(zone_id):
     - l'état de fraîcheur des données.
     """
 
-    api_url = "http://127.0.0.1:8000"
+    api_url = os.getenv(
+    "API_BASE_URL", "http://127.0.0.1:8000"
+).rstrip("/")
 
     try:
         url = f"{api_url}/agent-input/{quote(zone_id, safe='')}"
@@ -256,7 +282,12 @@ DESCRIPTIONS = [
         "type": "function",
         "function": {
             "name": "evaluer_risque_inondation",
-            "description": "Évalue le risque d'inondation d'une zone.",
+            "description": (
+                "Évalue le risque d'inondation du quartier demandé. "
+                "Sans scénario, consulte les dernières mesures disponibles via l'API. "
+                "Avec un scénario explicite, utilise le dataset de simulation. "
+                "Respecte toujours le quartier demandé par l'utilisateur."
+        ),
             "parameters": {
                 "type": "object",
                 "properties": {

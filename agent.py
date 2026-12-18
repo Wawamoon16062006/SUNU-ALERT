@@ -37,7 +37,14 @@ Utilise les outils AVANT de répondre, n'invente jamais :
 - alertes → consulter_alertes ; notifications → consulter_notifications ; marquer lue → marquer_notification_lue
 - signaler un problème → enregistrer_signalement ; lire les signalements → consulter_signalements
 - heure → heure_dakar ; lieux, définitions → wikipedia ; règlement → chercher_dans_documents
-Le message utilisateur peut finir par un [Contexte : quartier sélectionné = zone_id, position GPS ...] : utilise-le, ne le recopie pas.
+Le message utilisateur peut contenir un contexte avec le quartier sélectionné et la position GPS.
+- Si l'utilisateur nomme un quartier, utilise exclusivement ce quartier.
+- Le quartier sélectionné sert uniquement lorsque l'utilisateur dit « mon quartier », « ici » ou ne précise aucun quartier.
+- Ne mélange jamais le nom d'un quartier avec l'identifiant d'un autre.
+- Pour le risque actuel, utilise evaluer_risque_inondation sans scénario.
+- Utilise un scénario du dataset uniquement si l'utilisateur le demande explicitement.
+- Si les données de l'API sont indisponibles, précise clairement que le résultat de remplacement est une simulation et non une mesure actuelle.
+- Ne présente jamais le pourcentage du seuil d'eau comme une probabilité d'inondation.
 Les données du projet sont SIMULÉES : dis-le toujours, ce n'est jamais une alerte officielle. Positions de quartiers approximatives.
 Si un outil échoue, dis-le. Risque Moyen : vigilance. Risque Elevé : surélever les biens, éviter les zones inondées, se mettre en hauteur, appeler le 18 ou 1818."""
 LANGUES = {"fr": "", "en": "\nLANGUE : réponds en anglais simple.",
@@ -91,11 +98,15 @@ def demarrer_api():
 
 
 def niveau(eau, seuil, pluie):
-    """(Faible|Moyen|Elevé, justification) via assess_risk ; ('?', ...) si données incomplètes."""
-    try:
-        return assess_risk(float(eau), float(seuil), float(pluie or 0))
-    except (TypeError, ValueError):
+    if eau is None or seuil is None or pluie is None:
         return "?", "Données insuffisantes."
+
+    try:
+        return assess_risk(
+            float(eau), float(seuil), float(pluie)
+        )
+    except (TypeError, ValueError):
+        return "?", "Données invalides."
 
 
 def chercher_zones(latitude, longitude, rayon_km=5):
@@ -204,10 +215,33 @@ def _lignes(titre, items, vide):
 
 def rechercher_zones_proches(latitude, longitude, rayon_km=5):
     zones, err = chercher_zones(latitude, longitude, rayon_km)
-    return f"Erreur : {err}." if err else _lignes(f"{len(zones)} quartier(s), DONNÉES SIMULÉES, positions approximatives :", [
-        f"- {z['quartier']} ({z['commune']}) à {z['distance_km']} km. Scénarios : " + ", ".join(
-            f"{k} → {niveau(s['water_level_cm'], s['alerte_level_cm'], s['precipitation_mm'])[0]}" for k, s in z["scenarios"].items()) for z in zones[:8]],
-        f"Aucun quartier surveillé dans {rayon_km} km.")
+
+    if err:
+        return f"Erreur : {err}."
+
+    if not zones:
+        return f"Aucun quartier surveillé dans {rayon_km} km."
+
+    lignes = []
+
+    for z in zones[:8]:
+        s = situation(z["zone_id"])
+
+        if s and s["src"] == "api":
+            risque = f"Risque simulé actuel : {s['niv']}"
+        else:
+            risque = "Aucune mesure actuelle disponible"
+
+        lignes.append(
+            f"- {z['quartier']} ({z['commune']}) "
+            f"à {z['distance_km']} km : {risque}."
+        )
+
+    return (
+        "Quartiers proches — données simulées, "
+        "positions approximatives :\n"
+        + "\n".join(lignes)
+    )
 
 
 def consulter_alertes():
@@ -234,7 +268,7 @@ def enregistrer_signalement(zone, description):
     if err or not str(description or "").strip():
         return f"Erreur : {err or 'description manquante'}."
     rapport = dict(report_id=str(uuid4()), zone_id=zid, description=str(description).strip()[:500],
-                   timestamp=datetime.now(timezone.utc).isoformat(), source="real", verification_status="unverified")
+                   timestamp=datetime.now(timezone.utc).isoformat(), source="simulated", verification_status="unverified")
     try:
         _sauver(rapport)  # d'abord sur disque : rien n'est perdu même si l'API est éteinte
     except OSError as e:
@@ -277,9 +311,21 @@ outils.DESCRIPTIONS += [
 ]
 outils.FONCTIONS.update({f.__name__: f for f in (rechercher_zones_proches, consulter_alertes, consulter_notifications, marquer_notification_lue,
                                                  enregistrer_signalement, consulter_signalements, analyser_situation)})
-# même outil de risque que outils.py, mais qui trouve dataset.json (ou dataset__1_.json)
-outils.FONCTIONS["evaluer_risque_inondation"] = lambda zone, scenario="": ez.evaluer_zone(zone, scenario or None, DATASET) if DATASET else "Erreur : dataset introuvable."
+def evaluer_risque_inondation(zone, scenario=""):
+    scenario = (scenario or "").strip()
 
+    if scenario:
+        return outils.evaluer_risque_inondation(zone, scenario)
+
+    zid, err = resoudre_zone(zone)
+
+    if err:
+        return f"Erreur : {err}."
+
+    return analyser_situation(zid)
+
+
+outils.FONCTIONS["evaluer_risque_inondation"] = evaluer_risque_inondation
 
 # --- Boucle de l'agent -------------------------------------------------------
 def repondre(question, historique=None, max_etapes=6, langue="fr"):

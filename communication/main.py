@@ -357,6 +357,8 @@ def get_alerts():
             latest_by_zone[m.zone_id] = m
 
     for measurement in latest_by_zone.values():
+        if calculer_age(measurement.timestamp) > 60:
+            continue
 
         alert = analyser_alerte(measurement)
 
