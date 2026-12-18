@@ -18,7 +18,7 @@ def _simplifier(texte):
     """minuscules + sans accents + sans tirets : 'Médina Gounass' devient 'medina gounass'."""
     texte = unicodedata.normalize("NFD", str(texte).lower())
     texte = "".join(c for c in texte if unicodedata.category(c) != "Mn")
-    return texte.replace("_", " ").replace("-", " ")
+    return " ".join(texte.replace("_", " ").replace("-", " ").split())
 
 
 def charger_mesures(chemin=CHEMIN_DATASET):
@@ -29,14 +29,16 @@ def charger_mesures(chemin=CHEMIN_DATASET):
 def chercher_zone(nom, mesures):
     """Renvoie la liste des zone_id qui correspondent au nom demandé."""
     recherche = _simplifier(nom)
-    zones = {}
+    if not recherche:
+        return {}
+    exacts, communes = {}, {}
     for m in mesures:
-        textes = [_simplifier(m["zone_id"]), _simplifier(m["quartier"]), _simplifier(m["commune"])]
-        if any(recherche in t for t in textes):
-            zones[m["zone_id"]] = m["quartier"]
-    # si un quartier correspond exactement, on le garde seul
-    exacts = {z: q for z, q in zones.items() if _simplifier(q) == recherche or _simplifier(z) == recherche}
-    return exacts or zones
+        zid, quartier = m["zone_id"], m["quartier"]
+        if recherche in (_simplifier(zid), _simplifier(quartier)):
+            exacts[zid] = quartier
+        if recherche == _simplifier(m["commune"]):
+            communes[zid] = quartier
+    return exacts or communes
 
 
 def evaluer_zone(nom_zone, scenario=None, chemin=CHEMIN_DATASET):
@@ -67,6 +69,7 @@ def evaluer_zone(nom_zone, scenario=None, chemin=CHEMIN_DATASET):
             "Pour connaître la situation actuelle, consultez les mesures de l'API. "
             "Pour une simulation, précisez un scénario."
         )
+    scenario = _simplifier(scenario).replace(" ", "_")
     candidates = [m for m in mesures if m["zone_id"] == zone_id
                   and (scenario is None or m["scenario"] == scenario)]
     if not candidates:

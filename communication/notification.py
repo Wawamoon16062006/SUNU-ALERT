@@ -1,6 +1,17 @@
 
 from datetime import datetime, timezone
 from uuid import uuid4
+from threading import RLock
+from functools import wraps
+from copy import deepcopy
+
+_lock = RLock()
+def synchronized(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return fn(*args, **kwargs)
+    return wrapper
 
 # Stockage temporaire des notifications
 notifications = []
@@ -9,6 +20,7 @@ notifications = []
 active_alerts = {}
 
 
+@synchronized
 def traiter_alerte(measurement, alert):
     """
     Crée une notification lorsqu'une zone entre
@@ -49,12 +61,13 @@ def traiter_alerte(measurement, alert):
 
             return notification
 
-    else:
+    elif alert.get("alert_level") != "unknown":
         active_alerts.pop(zone_id, None)
 
     return None
 
 
+@synchronized
 def obtenir_notifications():
 
     return {
@@ -62,10 +75,11 @@ def obtenir_notifications():
         "unread": sum(
             1 for n in notifications if not n["read"]
         ),
-        "notifications": notifications
+        "notifications": deepcopy(notifications)
     }
 
 
+@synchronized
 def marquer_comme_lue(notification_id):
 
     for notification in notifications:

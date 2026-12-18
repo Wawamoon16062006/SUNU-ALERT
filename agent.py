@@ -1,6 +1,8 @@
 """Agent SUNU ALERT · Hackathon ISI 2026 : modèle + instructions + outils (outils.py + 7 outils API) + mémoire."""
 import atexit
 import json
+import re
+import logging
 import os
 import subprocess
 import sys
@@ -142,7 +144,7 @@ def quartiers():
 
 def resoudre_zone(nom):
     """Nom de quartier (ou zone_id) → (zone_id, erreur)."""
-    z = ez.chercher_zone(str(nom), ez.charger_mesures(DATASET)) if DATASET else {str(nom).strip(): ""}
+    z = ez.chercher_zone(str(nom), ez.charger_mesures(DATASET)) if DATASET else {}
     if len(z) == 1:
         return next(iter(z)), None
     return None, f"aucune zone pour « {nom} »" if not z else f"précisez le quartier : {', '.join(sorted(set(z.values()))[:8])}"
@@ -287,12 +289,14 @@ def consulter_signalements(zone):
 def analyser_situation(zone):
     zid, err = resoudre_zone(zone)
     s = situation(zid) if not err else None
+    if s and s["src"] != "api":
+        return "Aucune mesure actuelle disponible. Précisez un scénario pour une simulation du dataset."
     if not s:
         return f"Erreur : {err or 'aucune donnée pour cette zone'}."
     rs = signalements(zid)[0]
     src = "mesure reçue par l'API" if s["src"] == "api" else f"scénario SIMULÉ du dataset ({s['scen']})"
     return (f"Situation de {s['nom']} ({s['commune']}, {s['region']}) : risque {s['niv']}. {s['just']}\n- Eau {s['eau']} cm pour un seuil de {s['seuil']} cm, "
-            f"pluie {s['pluie']} mm ({s['ts'][:16]}). Source : {src}.\n- {len(rs)} signalement(s), {sum(r['verification_status'] == 'verified' for r in rs)} vérifié(s).")
+            f"pluie {s['pluie']} mm ({s['ts'][:16]}). Source : {src}. Données simulées, pas une alerte officielle.\n- {len(rs)} signalement{'s' if len(rs) != 1 else ''}, {sum(r['verification_status'] == 'verified' for r in rs)} vérifié{'s' if sum(r['verification_status'] == 'verified' for r in rs) != 1 else ''}.")
 
 
 def _outil(nom, desc, **p):
@@ -327,27 +331,158 @@ def evaluer_risque_inondation(zone, scenario=""):
 
 outils.FONCTIONS["evaluer_risque_inondation"] = evaluer_risque_inondation
 
-# --- Boucle de l'agent -------------------------------------------------------
+# --- Routage déterministe des demandes de risque -----------------------------
+def _texte(t):
+    return ez._simplifier(re.sub(r"[^\w\s-]", " ", str(t)))
+
+
+def _risque_direct(question, historique):
+    """Ne transmet jamais une demande de mesures au modèle génératif."""
+    q, _, ctx = question.partition("\n[Quartier sélectionné : ")
+    selection = ctx.split(" ; GPS :", 1)[0].strip() if ctx else ""
+    t = _texte(q)
+    if re.search(r"\b(reelles?|real|simulees?|simulated)\b", t) and re.search(r"\b(donnees|data|mesures|chiffres)\b", t):
+        return "Les données de SUNU ALERT sont simulées et ne constituent pas une alerte officielle.", []
+    risque = bool(re.search(r"\b(risque|risk|inondation|inondations|flood|pluie|rain|eau|water|scenario|simule|simulation|vigilance|ndox|taw|risku|mbenn|musiba)\b", t))
+    suite = bool(re.match(r"^(et|and|what about)\b", t))
+    if not risque and not suite:
+        return None
+    mesures = ez.charger_mesures(DATASET) if DATASET else []
+    noms = {}
+    for m in mesures:
+        for nom in (m["quartier"], m["zone_id"], m["commune"]):
+            noms.setdefault(_texte(nom), set()).add(m["zone_id"])
+    # Les noms longs priment sur les noms inclus (ex. Ouest Foire).
+    trouves = []
+    reste = t
+    for nom in sorted(noms, key=len, reverse=True):
+        motif = r"(?<!\w)" + re.escape(nom) + r"(?!\w)"
+        if re.search(motif, reste):
+            trouves.append(noms[nom]); reste = re.sub(motif, " ", reste)
+    explicite = re.search(r"\b(?:a|au|aux|dans|at|in|pour|ci)\s+(.+)", t)
+    local = re.search(r"\b(ici|here|mon quartier|ma zone|my neighborhood|my area|quartier selectionne|fii)\b", t)
+    if trouves:
+        ids = set.union(*trouves)
+        if len(ids) != 1:
+            return "Plusieurs zones possibles. Précisez un seul quartier couvert.", []
+        zid = next(iter(ids))
+    elif (explicite and not local) or suite:
+        return "Zone non reconnue ou non couverte par SUNU ALERT. Aucune mesure ne peut être fournie. Précisez un quartier couvert.", []
+    elif selection:
+        zid, err = resoudre_zone(selection)
+        if err:
+            return "Quartier sélectionné inconnu. Précisez un quartier couvert.", []
+    else:
+        return "Précisez un quartier couvert par SUNU ALERT.", []
+    scenarios = [x for x in SCEN if _texte(x) in t]
+    if len(scenarios) > 1:
+        return "Précisez un seul scénario.", []
+    if not scenarios and re.search(r"\b(simule|simulation|scenario|simulate)\b", t):
+        return "Précisez un scénario : " + ", ".join(SCEN), []
+    resultat = evaluer_risque_inondation(zid, scenarios[0] if scenarios else "")
+    mention = "Données simulées : aucune alerte officielle."
+    if "pas une alerte officielle" not in resultat and "aucune alerte officielle" not in resultat:
+        resultat += "\n" + mention
+    return resultat, ["evaluer_risque_inondation"]
+
+
+def _localiser_risque(texte, langue):
+    if langue not in ("en", "wo"):
+        return texte
+    dictionnaire = {
+        "Clé API absente : renseignez GROQ_API_KEY dans .env.": ("Missing API key: set GROQ_API_KEY in .env.", "Caabi API bi amul: bindal GROQ_API_KEY ci .env."),
+        "Assistant indisponible": ("Assistant unavailable", "Ndimbal amul"),
+        "Consultez le terminal pour le diagnostic.": ("Check the terminal for diagnostics.", "Xool terminal bi."),
+        "Impossible d'exécuter cet outil.": ("Unable to run this tool.", "Mënuñu doxal jumtukaay bii."),
+        "Je peux consulter les quartiers, risques, alertes et notifications de SUNU ALERT. Précisez votre demande.": ("I can check neighborhoods, risks, alerts and notifications. Please specify your request.", "Mën naa seet gox yi, risku mbënn ak artu yi. Leeral sa laaj."),
+        "Je n'ai pas réussi à finir. Reformulez la question.": ("Unable to finish. Please rephrase your question.", "Mënuma jeexal. Laajal beneen yoon."),
+        "Situation de ": ("Situation in ", "Tolluwaayu "),
+        " : risque ": (" : risk ", " : risku mbënn "),
+        "Niveau d'eau : ": ("Water level: ", "Tolluwaayu ndox: "),
+        " du seuil d'alerte": (" of the alert threshold", " ci dayob artu bi"),
+        "Pluie : ": ("Rainfall: ", "Taw: "),
+        " en 24h": (" in 24 hours", " ci 24 waxtu"),
+        "- Eau ": ("- Water ", "- Ndox "),
+        " pour un seuil de ": (" with a threshold of ", " ci dayo bu "),
+        ", pluie ": (", rainfall ", ", taw "),
+        "Source : mesure reçue par l'API.": ("Source: measurement received from the API.", "Cosaan: natt bi API bi joxe."),
+        "Données simulées, pas une alerte officielle.": ("Simulated data, not an official alert.", "Ay done yu ñu simile la, du artu bu ofisiyel."),
+        "Données simulées : aucune alerte officielle.": ("Simulated data: no official alert.", "Ay done yu ñu simile la, du artu bu ofisiyel."),
+        " signalement, ": (" report, ", " xibaar, "),
+        " signalements, ": (" reports, ", " xibaar, "),
+        " vérifié.": (" verified.", " yu ñu wóorloo."),
+        " vérifiés.": (" verified.", " yu ñu wóorloo."),
+        " signalement(s), ": (" report(s), ", " xibaar, "),
+        " vérifié(s).": (" verified.", " yu ñu wóorloo."),
+        "Zone : ": ("Area: ", "Dëkk: "),
+        "Mesure du ": ("Measurement from ", "Natt bu "),
+        "données simulées, scénario : ": ("simulated data, scenario: ", "done yu ñu simile, senaryo: "),
+        "Niveau de vigilance : ": ("Risk level: ", "Tolluwaayu risku mbënn: "),
+        "Faible": ("Low", "Tuuti"), "Moyen": ("Medium", "Diggu"), "Elevé": ("High", "Rëy"), "Élevé": ("High", "Rëy"),
+        "Zone non reconnue ou non couverte par SUNU ALERT. Aucune mesure ne peut être fournie. Précisez un quartier couvert.": ("Area not covered by SUNU ALERT. No measurements available. Specify a covered neighborhood.", "SUNU ALERT amul done ci dëkk bii. Tànnal dëkk bu SUNU ALERT topp."),
+        "Précisez un quartier couvert par SUNU ALERT.": ("Specify a neighborhood covered by SUNU ALERT.", "Tànnal dëkk bu SUNU ALERT topp."),
+        "Aucune mesure actuelle disponible. Précisez un scénario pour une simulation du dataset.": ("No current measurement available. Specify a scenario for a dataset simulation.", "Amul natt bu bees. Tànnal senaryo ngir simile."),
+        "Les données de SUNU ALERT sont simulées et ne constituent pas une alerte officielle.": ("SUNU ALERT data is simulated and is not an official alert.", "Done yi SUNU ALERT joxe, ay done yu ñu simile la. Du artu bu ofisiyel."),
+        "Plusieurs zones possibles. Précisez un seul quartier couvert.": ("Several possible areas. Specify one covered neighborhood.", "Am na ay dëkk yu bari. Tànnal benn dëkk."),
+        "Quartier sélectionné inconnu. Précisez un quartier couvert.": ("Unknown selected neighborhood. Specify a covered neighborhood.", "Xamunu dëkk bi nga tànn. Tànnal beneen dëkk."),
+        "Précisez un seul scénario.": ("Specify one scenario.", "Tànnal benn senaryo."),
+        "Précisez un scénario : ": ("Specify a scenario: ", "Tànnal senaryo: "),
+    }
+    # One pass prevents translated fragments from being translated again.
+    motif = re.compile("|".join(re.escape(k) for k in sorted(dictionnaire, key=len, reverse=True)))
+    return motif.sub(lambda m: dictionnaire[m.group()][0 if langue == "en" else 1], texte)
+
+
+def _intention_simple(question, langue):
+    """Conseils et prévisions : aucune mesure ni appel IA nécessaire."""
+    t = _texte(question.partition("\n[Quartier sélectionné : ")[0]).strip()
+    i = {"fr": 0, "en": 1, "wo": 2}.get(langue, 0)
+    if re.fullmatch(r"(?:conseils?(?: de securite)?|advice|safety tips|ndigal(?: yi)?|que faire|what should i do|lan laa war a def)", t):
+        return ("Conseils généraux : évitez les rues inondées, surélevez vos biens si cela est sans danger et suivez les consignes officielles.",
+                "General safety advice: avoid flooded streets, raise belongings if safe, and follow official guidance.",
+                "Ndigal yi: moytul mbedd yi ndox fees, yékkati sa yëf yi su amul musiba, te topp ndigal yi kilifa yi di joxe.")[i]
+    if re.search(r"\b(pluie prevue|previsions? meteo|rain forecast|weather forecast|ndax taw dina am|will it rain)\b", t):
+        return ("SUNU ALERT ne fournit pas de prévisions météo réelles. Les mesures du projet sont simulées.",
+                "SUNU ALERT does not provide real weather forecasts. Project measurements are simulated.",
+                "SUNU ALERT du joxe xibaar dëgg ci taw biy ñëw. Natt yi ay natt yu ñu defar lañu.")[i]
+    return None
+
+
 def repondre(question, historique=None, max_etapes=6, langue="fr"):
-    """Renvoie (réponse, outils utilisés)."""
+    """Réponses de risque déterministes ; autres demandes via outils."""
+    simple = _intention_simple(str(question), langue)
+    if simple is not None:
+        return simple, []
+    direct = _risque_direct(str(question), historique)
+    if direct is not None:
+        return _localiser_risque(direct[0], langue), direct[1]
     if not CLE_OK:
-        return "⚠️ Clé d'API absente : renseignez GROQ_API_KEY dans le fichier .env puis relancez.", []
-    messages = [{"role": "system", "content": INSTRUCTIONS + LANGUES.get(langue, "")}, *(historique or []), {"role": "user", "content": question}]
+        return _localiser_risque("Clé API absente : renseignez GROQ_API_KEY dans .env.", langue), []
+    # Ne conserver que des tours textuels valides ; jamais de tool_calls orphelins.
+    hist = [{"role": x["role"], "content": x["content"][:4000]} for x in (historique or [])[-12:]
+            if isinstance(x, dict) and x.get("role") in ("user", "assistant") and isinstance(x.get("content"), str)]
+    messages = [{"role": "system", "content": INSTRUCTIONS + LANGUES.get(langue, "")}, *hist, {"role": "user", "content": str(question)}]
     utilises = []
+    resultats = []
     for _ in range(max_etapes):
         try:
             msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS).choices[0].message
         except Exception as e:
-            return f"Désolé, le modèle ne répond pas ({type(e).__name__}). Vérifiez votre clé et votre connexion.", utilises
+            logging.getLogger(__name__).warning("Erreur fournisseur IA : %s (HTTP %s, code %s)", type(e).__name__, getattr(e, "status_code", None), getattr(e, "code", None))
+            return _localiser_risque(f"Assistant indisponible ({type(e).__name__}). Consultez le terminal pour le diagnostic.", langue), utilises
         if not msg.tool_calls:
-            return msg.content or "", utilises
+            # Les résultats bruts des outils priment sur toute reformulation inventée.
+            return _localiser_risque("Je peux consulter les quartiers, risques, alertes et notifications de SUNU ALERT. Précisez votre demande.", langue), utilises
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
             {"id": t.id, "type": "function", "function": {"name": t.function.name, "arguments": t.function.arguments}} for t in msg.tool_calls]})
         for t in msg.tool_calls:
             try:
                 res = outils.FONCTIONS[t.function.name](**json.loads(t.function.arguments or "{}"))
-            except Exception as e:
-                res = f"Erreur de l'outil {t.function.name} : {e}"
+            except Exception:
+                res = "Impossible d'exécuter cet outil."
             utilises.append(t.function.name)
+            resultats.append(str(res))
             messages.append({"role": "tool", "tool_call_id": t.id, "content": str(res)[:4000]})
-    return "Je n'ai pas réussi à finir. Reformulez la question.", utilises
+        # Pas de second appel au modèle : évite les reformulations non vérifiées.
+        return "\n".join(_localiser_risque(r, langue) if nom in ("analyser_situation", "evaluer_risque_inondation") or r == "Impossible d'exécuter cet outil." else r for nom, r in zip(utilises, resultats)), utilises
+    return _localiser_risque("Je n'ai pas réussi à finir. Reformulez la question.", langue), utilises

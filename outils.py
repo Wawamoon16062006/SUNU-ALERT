@@ -9,6 +9,7 @@ Un outil permet à l'agent d'effectuer une action :
 - consulter les données d'inondation fournies par l'API SUNU ALERT.
 """
 import os
+import json
 from dotenv import load_dotenv
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,6 +44,9 @@ def heure_dakar():
 def wikipedia(sujet):
     """Cherche un résumé sur Wikipédia en français."""
 
+    if not isinstance(sujet, str) or not sujet.strip():
+        return "Précisez un sujet Wikipédia."
+    sujet = sujet.strip()
     try:
         url = (
             "https://fr.wikipedia.org/api/rest_v1/page/summary/"
@@ -55,12 +59,14 @@ def wikipedia(sujet):
             timeout=10
         )
 
-        if r.status_code != 200:
+        if r.status_code == 404:
             return f"Pas de page Wikipédia pour « {sujet} »."
 
-        return r.json().get("extract", "Résumé vide.")
+        r.raise_for_status()
+        data = r.json()
+        return data.get("extract", "Résumé vide.") if isinstance(data, dict) else "Réponse Wikipédia invalide."
 
-    except requests.RequestException:
+    except (requests.RequestException, ValueError):
         return "Impossible de contacter Wikipédia pour le moment."
 
 
@@ -82,19 +88,20 @@ def chercher_dans_documents(mots):
 
     trouves = []
 
-    dossier = Path(__file__).parent / "documents"
-
-    if not dossier.exists():
-        return "Le dossier documents/ n'existe pas."
-
-    for f in dossier.glob("*.*"):
-
-        if f.suffix not in (".txt", ".md"):
+    if not mots_cles:
+        return "Précisez des mots-clés de recherche."
+    base = Path(__file__).parent
+    fichiers = {f for dossier in (base / "documents", base / "docs")
+                for f in dossier.rglob("*") if f.is_file() and f.suffix.lower() in (".txt", ".md")}
+    fichiers.update(f for f in base.glob("reglement*.md") if f.is_file())
+    if not fichiers:
+        return "Aucun document texte disponible dans documents/, docs/ ou le règlement à la racine."
+    for f in sorted(fichiers):
+        try:
+            contenu = f.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeError):
             continue
-
-        for paragraphe in f.read_text(
-            encoding="utf-8"
-        ).split("\n\n"):
+        for paragraphe in contenu.split("\n\n"):
 
             score = sum(
                 paragraphe.lower().count(m)
@@ -116,6 +123,9 @@ def chercher_dans_documents(mots):
 def evaluer_risque_inondation(zone, scenario=""):
     """Consulte le risque actuel ou évalue un scénario simulé."""
 
+    if not isinstance(zone, str) or not zone.strip():
+        return "Précisez un quartier couvert par SUNU ALERT."
+    zone = zone.strip()
     scenario = (scenario or "").strip()
 
     if scenario:
@@ -127,6 +137,9 @@ def evaluer_risque_inondation(zone, scenario=""):
         return "Impossible de charger le dataset."
 
     zones = chercher_zone(zone, mesures)
+    from evaluer_zone import _simplifier
+    noms = {_simplifier(zone)}
+    zones = {z: q for z, q in zones.items() if any(m["zone_id"] == z and any(_simplifier(m[k]) in noms for k in ("zone_id", "quartier", "commune")) for m in mesures)}
 
     if not zones:
         return f"Aucune zone trouvée pour {zone}."
@@ -154,6 +167,9 @@ def consulter_donnees_inondation(zone_id):
     - l'état de fraîcheur des données.
     """
 
+    if not isinstance(zone_id, str) or not zone_id.strip():
+        return "Identifiant de zone manquant."
+    zone_id = zone_id.strip()
     api_url = os.getenv(
     "API_BASE_URL", "http://127.0.0.1:8000"
 ).rstrip("/")
@@ -169,10 +185,21 @@ def consulter_donnees_inondation(zone_id):
         reponse.raise_for_status()
 
         donnees = reponse.json()
-
+        if not isinstance(donnees, dict) or donnees.get("zone_id") != zone_id:
+            return "Réponse API invalide ou zone incohérente."
+        mesures = donnees.get("measurements")
+        if not isinstance(mesures, list):
+            return "Réponse API invalide : mesures manquantes."
+        if not mesures:
+            etat = "Aucune mesure actuelle disponible."
+        elif donnees.get("data_fresh") is not True:
+            etat = "Mesures anciennes ou fraîcheur inconnue : ne pas les présenter comme actuelles."
+        else:
+            etat = "Mesures récentes selon l’API."
         return (
             f"Données SUNU ALERT pour la zone {zone_id} :\n"
-            f"{__import__('json').dumps(donnees, ensure_ascii=False, indent=2)}"
+            f"{etat}\nProjet de simulation : aucune alerte officielle.\n"
+            f"{json.dumps(donnees, ensure_ascii=False, indent=2)}"
         )
 
     except requests.exceptions.Timeout:

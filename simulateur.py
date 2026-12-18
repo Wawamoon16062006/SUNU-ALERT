@@ -1,6 +1,8 @@
 """ SUNU ALERT  """
 import json                                   # écrire le fichier JSON
-import sys                                    # lire les options tapées
+import sys
+import argparse
+from pathlib import Path                                    # lire les options tapées
 import time                                   # faire des pauses
 from datetime import datetime, timedelta      # gérer les heures
 
@@ -228,9 +230,9 @@ def generer_signalements(mesures):
 
 
 def main():
-    commune = None                                    # None = toutes les zones
-    if "--commune" in sys.argv:
-        commune = sys.argv[sys.argv.index("--commune") + 1]
+    parser = argparse.ArgumentParser(description="Générateur du dataset simulé SUNU ALERT")
+    parser.add_argument("--commune", choices=sorted({z[1] for z in ZONES}))
+    commune = parser.parse_args().commune
 
     mesures = generer_mesures()
     signalements = generer_signalements(mesures)
@@ -243,7 +245,7 @@ def main():
         "mesures": mesures,
         "signalements": signalements,
     }
-    with open("dataset.json", "w", encoding="utf-8") as fichier:
+    with (Path(__file__).resolve().parent / "dataset.json").open("w", encoding="utf-8") as fichier:
         json.dump(dataset, fichier, ensure_ascii=False, indent=2)
     print(len(mesures), "mesures et", len(signalements),
           "signalements enregistrés dans dataset.json")

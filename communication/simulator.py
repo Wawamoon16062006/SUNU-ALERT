@@ -1,4 +1,7 @@
 import json
+import os
+from dotenv import load_dotenv
+load_dotenv()
 from pathlib import Path
 import requests
 import random
@@ -6,7 +9,7 @@ import time
 from datetime import datetime, timezone
 
 
-API_URL = "http://127.0.0.1:8000/measurements"
+API_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/") + "/measurements"
 INTERVALLE = 10
 
 
@@ -149,7 +152,7 @@ def transmettre_mesure(measurement):
     except requests.exceptions.ConnectionError:
         print("Erreur : impossible de joindre l'API")
 
-    except requests.exceptions.RequestException as error:
+    except (requests.exceptions.RequestException, ValueError, KeyError) as error:
         print("Erreur HTTP :", error)
 
 

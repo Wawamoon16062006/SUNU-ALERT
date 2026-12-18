@@ -2,8 +2,10 @@
 import json
 from pathlib import Path
 from math import radians, sin, cos, sqrt, atan2
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Literal, Optional
+from threading import RLock
+from functools import wraps
 
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
@@ -45,6 +47,20 @@ app = FastAPI(
 # Stockage temporaire des données
 measurements = []
 reports = []
+_lock = RLock()
+
+def synchronized(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with _lock:
+            return fn(*args, **kwargs)
+    return wrapper
+
+def utc_timestamp(value):
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+zone_catalog = {m['zone_id']: m for m in zones_mesures}
+
 
 
 # ==============================
@@ -143,10 +159,8 @@ def calculer_age(timestamp: datetime):
     if timestamp.tzinfo is None:
         timestamp = timestamp.replace(tzinfo=timezone.utc)
 
-    return max(
-        0,
-        round((now - timestamp).total_seconds() / 60, 2)
-    )
+    age = (now - timestamp).total_seconds() / 60
+    return max(0, round(age, 2)) if age >= -1 else 1e12
 
 
 # ==============================
@@ -180,15 +194,19 @@ def health():
 # ==============================
 
 @app.post("/measurements")
+@synchronized
 def receive_measurement(data: Measurement):
 
+    if utc_timestamp(data.timestamp) > datetime.now(timezone.utc) + timedelta(minutes=1):
+        raise HTTPException(422, "Horodatage dans le futur")
+    previous = max((m for m in measurements if m.zone_id == data.zone_id), key=lambda m: utc_timestamp(m.timestamp), default=None)
     measurements.append(data)
 
     # Analyse du niveau d'eau
     alert = analyser_alerte(data)
 
     # Création éventuelle d'une notification
-    notification = traiter_alerte(data, alert)
+    notification = traiter_alerte(data, alert) if calculer_age(data.timestamp) <= 60 and (previous is None or utc_timestamp(data.timestamp) >= utc_timestamp(previous.timestamp)) else None
 
     return {
         "status": "success",
@@ -205,6 +223,7 @@ def receive_measurement(data: Measurement):
 # ==============================
 
 @app.get("/measurements/{zone_id}")
+@synchronized
 def get_measurements(zone_id: str):
 
     results = [
@@ -229,8 +248,14 @@ def get_measurements(zone_id: str):
 # ==============================
 
 @app.post("/reports")
+@synchronized
 def receive_report(data: Report):
 
+    existing = next((r for r in reports if r.report_id == data.report_id), None)
+    if existing is not None:
+        if existing != data:
+            raise HTTPException(409, "Identifiant de signalement déjà utilisé")
+        return {"status": "success", "message": "Signalement déjà reçu", "data": existing}
     reports.append(data)
 
     return {
@@ -245,6 +270,7 @@ def receive_report(data: Report):
 # ==============================
 
 @app.get("/reports/{zone_id}")
+@synchronized
 def get_reports(zone_id: str):
 
     results = [
@@ -263,11 +289,13 @@ def get_reports(zone_id: str):
 # ==============================
 
 @app.get("/zones")
+@synchronized
 def get_all_zones():
 
     zone_ids = sorted(
         {m.zone_id for m in measurements}
         | {r.zone_id for r in reports}
+        | set(zone_catalog)
     )
 
     zones = []
@@ -281,7 +309,7 @@ def get_all_zones():
 
         latest = max(
             zone_measurements,
-            key=lambda m: m.timestamp,
+            key=lambda m: utc_timestamp(m.timestamp),
             default=None
         )
 
@@ -303,11 +331,11 @@ def get_all_zones():
             "zone_id": zone_id,
             "measurement_count": len(zone_measurements),
 
-            "region": latest.region if latest else None,
-            "commune": latest.commune if latest else None,
-            "quartier": latest.quartier if latest else None,
-            "latitude": latest.latitude if latest else None,
-            "longitude": latest.longitude if latest else None,
+            "region": latest.region if latest and latest.region is not None else zone_catalog.get(zone_id, {}).get("region"),
+            "commune": latest.commune if latest and latest.commune is not None else zone_catalog.get(zone_id, {}).get("commune"),
+            "quartier": latest.quartier if latest and latest.quartier is not None else zone_catalog.get(zone_id, {}).get("quartier"),
+            "latitude": latest.latitude if latest and latest.latitude is not None else zone_catalog.get(zone_id, {}).get("latitude"),
+            "longitude": latest.longitude if latest and latest.longitude is not None else zone_catalog.get(zone_id, {}).get("longitude"),
 
             "latest_water_level_cm": (
                 latest.water_level_cm if latest else None
@@ -347,13 +375,14 @@ def get_all_zones():
 # ==============================
 
 @app.get("/alerts")
+@synchronized
 def get_alerts():
 
     triggered_alerts = []
     latest_by_zone = {}
 
     for m in measurements:
-        if m.zone_id not in latest_by_zone or m.timestamp > latest_by_zone[m.zone_id].timestamp:
+        if m.zone_id not in latest_by_zone or utc_timestamp(m.timestamp) > utc_timestamp(latest_by_zone[m.zone_id].timestamp):
             latest_by_zone[m.zone_id] = m
 
     for measurement in latest_by_zone.values():
@@ -389,6 +418,7 @@ def get_alerts():
 # ==============================
 
 @app.get("/agent-input/{zone_id}")
+@synchronized
 def get_agent_input(zone_id: str):
 
     zone_measurements = [
@@ -403,7 +433,7 @@ def get_agent_input(zone_id: str):
 
     latest = max(
         zone_measurements,
-        key=lambda m: m.timestamp,
+        key=lambda m: utc_timestamp(m.timestamp),
         default=None
     )
 
@@ -439,12 +469,14 @@ def get_agent_input(zone_id: str):
 # ==============================
 
 @app.get("/notifications")
+@synchronized
 def get_notifications():
 
     return obtenir_notifications()
 
 
 @app.patch("/notifications/{notification_id}/read")
+@synchronized
 def read_notification(notification_id: str):
 
     success = marquer_comme_lue(notification_id)
