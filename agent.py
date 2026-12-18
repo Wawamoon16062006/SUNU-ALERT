@@ -1,9 +1,15 @@
 """Agent SUNU ALERT · Hackathon ISI 2026 : modèle + instructions + outils (outils.py + 7 outils API) + mémoire."""
+import atexit
 import json
 import os
+import subprocess
+import sys
+import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 from uuid import uuid4
 
 import requests
@@ -23,25 +29,25 @@ CLE_OK = FOURNISSEUR == "ollama" or (bool(CLE) and not CLE.startswith("VOTRE"))
 if FOURNISSEUR == "ollama":
     client, MODELE = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama"), os.getenv("MODELE", "qwen2.5:3b")
 else:
-    client, MODELE = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=CLE or "absente"), os.getenv("MODELE", "openai/gpt-oss-20b")
+    client, MODELE = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=CLE or "absente", timeout=40), os.getenv("MODELE", "openai/gpt-oss-20b")
 
-INSTRUCTIONS = """Tu es SUNU ALERT, l'agent IA de prévention des inondations au Sénégal. Réponds clairement, en 6 phrases maximum.
+INSTRUCTIONS = """Tu es SUNU ALERT (« Sunu »), l'agent IA de prévention des inondations au Sénégal. Réponds clairement, en 6 phrases maximum.
 Utilise les outils AVANT de répondre, n'invente jamais :
-- risque d'un quartier → evaluer_risque_inondation ; situation complète d'une zone → analyser_situation
-- quartiers proches d'une position GPS → rechercher_zones_proches ; alertes → consulter_alertes
-- notifications → consulter_notifications ; marquer lue → marquer_notification_lue (demande l'id si besoin)
+- risque d'un quartier → evaluer_risque_inondation ; situation complète → analyser_situation ; quartiers proches d'un GPS → rechercher_zones_proches
+- alertes → consulter_alertes ; notifications → consulter_notifications ; marquer lue → marquer_notification_lue
 - signaler un problème → enregistrer_signalement ; lire les signalements → consulter_signalements
 - heure → heure_dakar ; lieux, définitions → wikipedia ; règlement → chercher_dans_documents
+Le message utilisateur peut finir par un [Contexte : quartier sélectionné = zone_id, position GPS ...] : utilise-le, ne le recopie pas.
 Les données du projet sont SIMULÉES : dis-le toujours, ce n'est jamais une alerte officielle. Positions de quartiers approximatives.
-Si un outil échoue, dis-le. Sans position GPS, demande de cliquer sur « Me localiser ».
-Risque Moyen : vigilance. Risque Elevé : surélever les biens, éviter les zones inondées, se mettre en hauteur, appeler le 18 ou 1818."""
+Si un outil échoue, dis-le. Risque Moyen : vigilance. Risque Elevé : surélever les biens, éviter les zones inondées, se mettre en hauteur, appeler le 18 ou 1818."""
 LANGUES = {"fr": "", "en": "\nLANGUE : réponds en anglais simple.",
-           "wo": "\nLANGUE : réponds en wolof simple ; garde les noms de quartiers et mets les niveaux : Faible = Tuuti, Moyen = Diggu, Elevé = Rëy. Si tu doutes d'un mot, écris-le en français."}
+           "wo": "\nLANGUE : réponds en wolof simple ; garde les noms de quartiers, niveaux : Faible = Tuuti, Moyen = Diggu, Elevé = Rëy. Si tu doutes d'un mot, écris-le en français."}
 
 # --- API FastAPI -------------------------------------------------------------
 API = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-_NOMS = ("dataset.json",)
+_NOMS = ("dataset.json", "dataset (1).json", "dataset__1_.json", "zones.json", "data/zones.json", "communication/data/zones.json")
 DATASET = next((p / n for p in (Path(__file__).parent, Path.cwd()) for n in _NOMS if (p / n).exists()), None)
+SCEN = ["zone_calme", "eau_proche_seuil", "pluie_moyenne", "pluie_extreme", "seuil_depasse"]
 
 
 def appel_api(methode, chemin, corps=None, **params):
@@ -50,14 +56,38 @@ def appel_api(methode, chemin, corps=None, **params):
         r = requests.request(methode, API + chemin, params=params or None, json=corps, timeout=5)
         r.raise_for_status()
         return r.json(), None
-    except requests.exceptions.Timeout:
-        return None, f"délai dépassé ({API})"
-    except requests.exceptions.ConnectionError:
-        return None, f"API injoignable ({API}) : uvicorn communication.main:app --port 8000"
     except requests.exceptions.HTTPError as e:
-        return None, f"erreur HTTP {e.response.status_code} : {e.response.text[:120]}"
+        return None, f"erreur HTTP {e.response.status_code} : {e.response.text[:100]}"
+    except requests.exceptions.ConnectionError:
+        return None, f"API injoignable ({API})"
     except (requests.exceptions.RequestException, ValueError) as e:
-        return None, f"réponse invalide : {e}"
+        return None, f"API : {e}"
+
+
+def demarrer_api():
+    """Lance l'API en local si elle ne répond pas.Affiche juste la cause de l'échec."""
+    if not appel_api("GET", "/health")[1]:
+        return None
+    u, ici = urlparse(API), Path(__file__).parent
+    if u.hostname not in ("127.0.0.1", "localhost"):
+        return f"API distante injoignable ({API})"
+    for base in (ici, Path.cwd(), ici.parent):  # main.py importe communication.notification
+        module = ("communication.main" if (base / "communication/main.py").exists() else
+                  "main" if (base / "main.py").exists() and (base / "communication/notification.py").exists() else None)
+        if module:
+            log = tempfile.TemporaryFile()
+            proc = subprocess.Popen([sys.executable, "-m", "uvicorn", f"{module}:app", "--host", u.hostname, "--port", str(u.port or 8000)],
+                                    cwd=base, stdout=subprocess.DEVNULL, stderr=log)
+            atexit.register(proc.terminate)
+            for _ in range(60):  # jusqu'à 15 s
+                time.sleep(0.25)
+                if proc.poll() is not None or not appel_api("GET", "/health")[1]:
+                    break
+            if proc.poll() is None:
+                return None
+            log.seek(0)
+            return "API non démarrée : " + (log.read().decode(errors="replace").strip().splitlines() or ["?"])[-1] + " (pip install fastapi uvicorn ?)"
+    return "main.py introuvable (dossier communication/ à côté de app.py)"
 
 
 def niveau(eau, seuil, pluie):
@@ -81,28 +111,47 @@ def chercher_zones(latitude, longitude, rayon_km=5):
 
 def dernieres(alertes):
     """Dernière alerte de chaque zone, la plus récente d'abord."""
-    par_zone = {}
-    for a in sorted(alertes, key=lambda a: str(a["timestamp"])):
-        par_zone[a["zone_id"]] = a
+    par_zone = {a["zone_id"]: a for a in sorted(alertes, key=lambda a: str(a["timestamp"]))}
     return sorted(par_zone.values(), key=lambda a: str(a["timestamp"]), reverse=True)
+
+
+def dataset():
+    """{zone_id: {scénario: mesure}} depuis le dataset (vide s'il est introuvable)."""
+    out = {}
+    for m in (ez.charger_mesures(DATASET) if DATASET else []):
+        out.setdefault(m["zone_id"], {})[m["scenario"]] = m
+    return out
+
+
+def quartiers():
+    """[(« Quartier (Commune) », zone_id)] : depuis le dataset, sinon depuis les zones connues de l'API."""
+    zs = [next(iter(v.values())) for v in dataset().values()] or (appel_api("GET", "/zones")[0] or {}).get("zones", [])
+    return sorted({(f"{q['quartier'] or q['zone_id']} ({q['commune']})", q["zone_id"]) for q in zs})
 
 
 def resoudre_zone(nom):
     """Nom de quartier (ou zone_id) → (zone_id, erreur)."""
-    if DATASET is None:
-        return str(nom).strip(), None
-    z = ez.chercher_zone(str(nom), ez.charger_mesures(DATASET))
+    z = ez.chercher_zone(str(nom), ez.charger_mesures(DATASET)) if DATASET else {str(nom).strip(): ""}
     if len(z) == 1:
         return next(iter(z)), None
     return None, f"aucune zone pour « {nom} »" if not z else f"précisez le quartier : {', '.join(sorted(set(z.values()))[:8])}"
 
 
-def quartiers():
-    """[(« Quartier (Commune) », zone_id)] : depuis le dataset, sinon depuis les zones connues de l'API."""
-    if DATASET:
-        return sorted({(f"{m['quartier']} ({m['commune']})", m["zone_id"]) for m in ez.charger_mesures(DATASET)})
-    z = (appel_api("GET", "/zones")[0] or {}).get("zones", [])
-    return sorted({(f"{q['quartier'] or q['zone_id']} ({q['commune']})", q["zone_id"]) for q in z})
+def situation(zid, scen="eau_proche_seuil"):
+    """Situation d'une zone : mesure la plus récente de l'API, sinon scénario simulé du dataset. dict ou None."""
+    live = sorted((x["data"] for x in (appel_api("GET", f"/measurements/{zid}")[0] or {}).get("measurements", [])), key=lambda m: str(m["timestamp"]))
+    ds = dataset().get(zid, {})
+    if live:
+        m, src, serie = live[-1], "api", [(str(x["timestamp"])[11:16], x["water_level_cm"]) for x in live[-12:]]
+    elif ds:
+        m, src, serie = ds.get(scen) or next(iter(ds.values())), "dataset", [(s, ds[s]["water_level_cm"]) for s in SCEN if s in ds]
+    else:
+        return None
+    ref = next(iter(ds.values()), m)
+    g = lambda k: m.get(k) if m.get(k) is not None else ref.get(k)
+    niv, just = niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])
+    return dict(zid=zid, nom=g("quartier") or zid, commune=g("commune"), region=g("region"), lat=g("latitude"), lon=g("longitude"), eau=m["water_level_cm"],
+                seuil=m["alerte_level_cm"], pluie=m["precipitation_mm"], ts=str(m["timestamp"]), src=src, scen=m.get("scenario"), niv=niv, just=just, serie=serie)
 
 
 def _info(x):
@@ -149,33 +198,29 @@ def signalements(zid):
 
 
 # --- Les outils API ------------------------------------------------------------
+def _lignes(titre, items, vide):
+    return f"{titre}\n" + "\n".join(items) if items else vide
+
+
 def rechercher_zones_proches(latitude, longitude, rayon_km=5):
     zones, err = chercher_zones(latitude, longitude, rayon_km)
-    if err or not zones:
-        return f"Erreur : {err}." if err else f"Aucun quartier surveillé dans {rayon_km} km."
-    return f"{len(zones)} quartier(s). DONNÉES SIMULÉES, positions approximatives.\n" + "\n".join(
-        f"- {z['quartier']} ({z['commune']}, {z['region']}) à {z['distance_km']} km. Scénarios : " +
-        ", ".join(f"{k} → {niveau(s['water_level_cm'], s['alerte_level_cm'], s['precipitation_mm'])[0]}" for k, s in z["scenarios"].items())
-        for z in zones[:8])
+    return f"Erreur : {err}." if err else _lignes(f"{len(zones)} quartier(s), DONNÉES SIMULÉES, positions approximatives :", [
+        f"- {z['quartier']} ({z['commune']}) à {z['distance_km']} km. Scénarios : " + ", ".join(
+            f"{k} → {niveau(s['water_level_cm'], s['alerte_level_cm'], s['precipitation_mm'])[0]}" for k, s in z["scenarios"].items()) for z in zones[:8]],
+        f"Aucun quartier surveillé dans {rayon_km} km.")
 
 
 def consulter_alertes():
     d, err = appel_api("GET", "/alerts")
-    zones = dernieres(d["alerts"]) if d else []
-    if err or not zones:
-        return f"Erreur : {err}." if err else "Aucune alerte enregistrée."
-    return f"{d['total_alerts']} alerte(s), {len(zones)} quartier(s) :\n" + "\n".join(
-        f"- {a['quartier'] or a['zone_id']} ({a['commune']}) : {a['alert']['alert_level']}, eau {a['water_level_cm']} cm / seuil "
-        f"{a['alerte_level_cm']} cm ({_info(a)})" for a in zones[:10])
+    zs = dernieres(d["alerts"]) if d else []
+    return f"Erreur : {err}." if err else _lignes(f"{d['total_alerts']} alerte(s), {len(zs)} quartier(s) :", [
+        f"- {a['quartier'] or a['zone_id']} ({a['commune']}) : eau {a['water_level_cm']} cm / seuil {a['alerte_level_cm']} cm ({_info(a)})" for a in zs[:10]], "Aucune alerte enregistrée.")
 
 
 def consulter_notifications():
     d, err = appel_api("GET", "/notifications")
-    if err or not d["notifications"]:
-        return f"Erreur : {err}." if err else "Aucune notification."
-    return f"{d['total']} notification(s), {d['unread']} non lue(s) :\n" + "\n".join(
-        f"- [{'LUE' if n['read'] else 'NON LUE'}] id={n['notification_id']} · {n['quartier'] or n['zone_id']} : {n['message']} ({_info(n)})"
-        for n in d["notifications"][::-1][:10])
+    return f"Erreur : {err}." if err else _lignes(f"{d['total']} notification(s), {d['unread']} non lue(s) :", [
+        f"- [{'LUE' if n['read'] else 'NON LUE'}] id={n['notification_id']} · {n['quartier'] or n['zone_id']} : {n['message']} ({_info(n)})" for n in d["notifications"][::-1][:10]], "Aucune notification.")
 
 
 def marquer_notification_lue(notification_id):
@@ -194,40 +239,31 @@ def enregistrer_signalement(zone, description):
         _sauver(rapport)  # d'abord sur disque : rien n'est perdu même si l'API est éteinte
     except OSError as e:
         return f"Erreur : sauvegarde impossible ({e})."
-    err = appel_api("POST", "/reports", corps=rapport)[1]
-    return (f"Signalement sauvegardé pour {zid} (NON VÉRIFIÉ). API injoignable : envoi automatique à son retour." if err
+    return (f"Signalement sauvegardé pour {zid} (NON VÉRIFIÉ). API injoignable : envoi automatique à son retour." if appel_api("POST", "/reports", corps=rapport)[1]
             else f"Signalement enregistré pour {zid} (citoyen, NON VÉRIFIÉ) et sauvegardé.")
 
 
 def consulter_signalements(zone):
     zid, err = resoudre_zone(zone)
     rs, err = signalements(zid) if not err else ([], err)
-    if err:
-        return f"Erreur : {err}."
-    return f"{len(rs)} signalement(s) pour {zid} :\n" + "\n".join(
-        f"- [{'VÉRIFIÉ' if r['verification_status'] == 'verified' else 'NON VÉRIFIÉ'}] {_info(r)} : {r['description']}" for r in rs[:10]) if rs else f"Aucun signalement pour {zid}."
+    return f"Erreur : {err}." if err else _lignes(f"{len(rs)} signalement(s) pour {zid} :", [
+        f"- [{'VÉRIFIÉ' if r['verification_status'] == 'verified' else 'NON VÉRIFIÉ'}] {_info(r)} : {r['description']}" for r in rs[:10]], f"Aucun signalement pour {zid}.")
 
 
 def analyser_situation(zone):
     zid, err = resoudre_zone(zone)
-    synchroniser()
-    d, err = appel_api("GET", f"/agent-input/{zid}") if not err else (None, err)
-    if err:
-        return f"Erreur : {err}."
-    ms, rs, lignes = d["measurements"], d["reports"], [f"Situation de {zid} :"]
-    if ms:
-        m = max(ms, key=lambda m: str(m["timestamp"]))
-        niv, just = niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])
-        lignes += [f"- Dernière mesure ({_info(m)}), {'récente' if d['data_fresh'] else 'ANCIENNE, prudence'} : eau {m['water_level_cm']} cm / seuil {m['alerte_level_cm']} cm.",
-                   f"- Risque {niv} : {just}", f"- Alerte de l'API : {d['alert']['alert_level']}."]
-    else:
-        lignes.append("- Aucune mesure reçue (voir evaluer_risque_inondation pour les scénarios du dataset).")
-    return "\n".join(lignes + [f"- {len(rs)} signalement(s), {sum(r['verification_status'] == 'verified' for r in rs)} vérifié(s)."])
+    s = situation(zid) if not err else None
+    if not s:
+        return f"Erreur : {err or 'aucune donnée pour cette zone'}."
+    rs = signalements(zid)[0]
+    src = "mesure reçue par l'API" if s["src"] == "api" else f"scénario SIMULÉ du dataset ({s['scen']})"
+    return (f"Situation de {s['nom']} ({s['commune']}, {s['region']}) : risque {s['niv']}. {s['just']}\n- Eau {s['eau']} cm pour un seuil de {s['seuil']} cm, "
+            f"pluie {s['pluie']} mm ({s['ts'][:16]}). Source : {src}.\n- {len(rs)} signalement(s), {sum(r['verification_status'] == 'verified' for r in rs)} vérifié(s).")
 
 
 def _outil(nom, desc, **p):
     return {"type": "function", "function": {"name": nom, "description": desc, "parameters": {
-        "type": "object", "properties": {k: {"type": t, "description": k} for k, t in p.items()}, "required": [k for k in p if k != "rayon_km"]}}}
+        "type": "object", "properties": {k: {"type": t, "description": k} for k, t in p.items()}, **({"required": [k for k in p if k != "rayon_km"]} if p else {})}}}
 
 
 outils.DESCRIPTIONS += [
@@ -237,13 +273,12 @@ outils.DESCRIPTIONS += [
     _outil("marquer_notification_lue", "Marque une notification comme lue.", notification_id="string"),
     _outil("enregistrer_signalement", "Enregistre un signalement citoyen pour un quartier.", zone="string", description="string"),
     _outil("consulter_signalements", "Liste les signalements d'un quartier.", zone="string"),
-    _outil("analyser_situation", "Analyse un quartier : mesure, risque, alerte, signalements.", zone="string"),
+    _outil("analyser_situation", "Analyse un quartier : mesure, risque, source, signalements.", zone="string"),
 ]
 outils.FONCTIONS.update({f.__name__: f for f in (rechercher_zones_proches, consulter_alertes, consulter_notifications, marquer_notification_lue,
                                                  enregistrer_signalement, consulter_signalements, analyser_situation)})
-# même outil de risque que outils.py, mais qui trouve dataset.json ou dataset__1_.json
-outils.FONCTIONS["evaluer_risque_inondation"] = lambda zone, scenario="": (
-    ez.evaluer_zone(zone, scenario or None, DATASET) if DATASET else "Erreur : dataset.json introuvable.")
+# même outil de risque que outils.py, mais qui trouve dataset.json (ou dataset__1_.json)
+outils.FONCTIONS["evaluer_risque_inondation"] = lambda zone, scenario="": ez.evaluer_zone(zone, scenario or None, DATASET) if DATASET else "Erreur : dataset introuvable."
 
 
 # --- Boucle de l'agent -------------------------------------------------------
@@ -257,8 +292,7 @@ def repondre(question, historique=None, max_etapes=6, langue="fr"):
         try:
             msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS).choices[0].message
         except Exception as e:
-            print("ERREUR GROQ :", str(e))
-            return f"Erreur du modèle : {type(e).__name__}", utilises
+            return f"Désolé, le modèle ne répond pas ({type(e).__name__}). Vérifiez votre clé et votre connexion.", utilises
         if not msg.tool_calls:
             return msg.content or "", utilises
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
