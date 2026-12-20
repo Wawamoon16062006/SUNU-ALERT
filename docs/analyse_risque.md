@@ -97,7 +97,12 @@ Le paramètre `scenario` accepte : `zone_calme`, `eau_proche_seuil`, `pluie_moye
 
 ## 6. Intégration dans l'agent
 
-Dans `outils.py`, la fonction `evaluer_risque_inondation(zone, scenario="")` appelle `evaluer_zone()`. Elle est décrite dans `DESCRIPTIONS` et enregistrée dans `FONCTIONS`. L'agent l'appelle dès qu'on lui demande le risque ou la vigilance d'un quartier.
+L'outil `evaluer_risque_inondation(zone, scenario="")` est décrit dans `DESCRIPTIONS` et enregistré dans `FONCTIONS` (`outils.py`). `agent.py` le complète :
+
+- **sans scénario** (cas normal), l'agent appelle `analyser_situation()`. Elle prend la **dernière mesure reçue par l'API** et, si l'API n'a rien reçu, un scénario **simulé** du dataset (« eau proche du seuil »). Dans les deux cas, le niveau vient de `assess_risk()` ;
+- **avec un scénario** demandé explicitement, il appelle `evaluer_zone()`.
+
+Les demandes de risque sont aussi traitées par l'agent **sans passer par le modèle de langage** : le niveau et la justification viennent toujours de `assess_risk()`, le modèle n'invente rien.
 
 Exemple de question : « Quel est le risque d'inondation à Jaxaay 1 ? »
 
@@ -117,12 +122,12 @@ Un test vérifie aussi que la fonction refuse un seuil de 0.
 
 **Test sur le dataset** (lancer `python test_dataset.py`)
 
-Le dataset contient 1220 mesures (61 zones) et 62 signalements. Parmi les mesures, 305 portent un niveau attendu : la fonction donne le même niveau sur **305 / 305** d'entre elles. Les 915 autres mesures (étapes intermédiaires de la montée) n'ont pas de niveau attendu et sont ignorées.
+Le dataset contient 1280 mesures (64 zones) et 65 signalements. Parmi les mesures, 320 portent un niveau attendu (64 Faible, 128 Moyen, 128 Elevé) : la fonction donne le même niveau sur **320 / 320** d'entre elles. Les 960 autres mesures n'ont pas de niveau attendu et sont ignorées.
 
 ## 8. Limites et pistes d'amélioration
 
 - Les données sont simulées. Les seuils (75 %, 100 %, 50 mm, 80 mm) sont des hypothèses et doivent être validés avec des données réelles (par exemple celles de l'ANACIM).
 - Le seuil d'alerte vaut 100 cm pour toutes les zones du dataset.
-- Les signalements des habitants ne sont pas encore pris en compte dans l'évaluation.
+- Les signalements des habitants ne sont pas pris en compte dans l'évaluation : ils sont seulement enregistrés et affichés comme « non vérifiés ».
 - La **vitesse de montée de l'eau** n'est pas utilisée. Elle pourrait servir de troisième critère, en comparant deux mesures successives d'une même zone.
 - Les 5 scénarios d'une même zone partagent les mêmes heures : il n'existe donc pas de « mesure la plus récente » unique sans préciser le scénario.
