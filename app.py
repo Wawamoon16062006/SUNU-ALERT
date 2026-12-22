@@ -1,47 +1,683 @@
-HTML = '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SunuAlert — Premium interactif</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><style>\n*{box-sizing:border-box}body{margin:0;font:15px system-ui;color:var(--ink);background:var(--bg)}body{--bg:#eef4f7;--panel:#fff;--ink:#142b3b;--muted:#647788;--accent:#087e91;--line:#dce8ed}body[data-theme="1"]{--bg:#0a1829;--panel:#14283b;--ink:#eefaff;--muted:#a0b7c9;--accent:#39dfc3;--line:#294357}body[data-theme="3"]{--bg:#e9edf3;--panel:#fff;--ink:#152744;--muted:#65738b;--accent:#365cdb;--line:#dce3ee}button,select,input{font:inherit}button,select{cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);color:var(--ink)}button:hover{outline:2px solid var(--accent)}.switch{background:#172437;color:white;padding:12px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}.switch button{background:#27394e;color:white;border:0}.switch button.active{background:#fff;color:#172437}.shell{max-width:1250px;margin:auto;padding:24px}header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}.logo{font-size:26px;font-weight:850;letter-spacing:-1px}.logo span{color:var(--accent)}small,.muted{color:var(--muted)}.spacer{flex:1}.primary{background:var(--accent);color:white;border:0;font-weight:700}body[data-theme="1"] .primary{color:#092c30}.layout{display:grid;grid-template-columns:1fr 310px;gap:20px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 8px 30px #132e4610}.hero{background:#fff1d7;color:#633c06;border:1px solid #f0d6a3;display:flex;gap:20px;align-items:center;flex-wrap:wrap}.hero h1{font-size:clamp(28px,4vw,46px);margin:8px 0;letter-spacing:-1.5px}.hero p{margin:6px 0}.score{margin-left:auto;font-size:40px;font-weight:800}.track{height:8px;background:#ead7b4;border-radius:8px;overflow:hidden}.track i{display:block;width:80%;height:100%;background:#c47a15}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.metrics strong{display:block;font-size:32px;margin:12px 0}.map{height:290px;background:#e2eae2;position:relative;overflow:hidden;border-radius:15px}.map svg{width:100%;height:100%}.pin{position:absolute;border-radius:50%;width:24px;height:24px;background:#d68a16;border:4px solid white;box-shadow:0 2px 8px #0004}.maplabel{position:absolute;background:white;color:#253c43;padding:6px 10px;border-radius:8px;font-size:12px}.side{display:flex;flex-direction:column;gap:16px}.side h3,h2{margin:0 0 14px}.notice{border-bottom:1px solid var(--line);padding:12px 0}.notice:last-child{border:0}.chat{position:fixed;bottom:86px;right:24px;width:min(370px,calc(100vw - 32px));z-index:4}.chat[hidden]{display:none}.bubble{background:var(--bg);padding:14px;border-radius:14px;margin:10px 0}.chat input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}.float{position:fixed;bottom:20px;right:24px;border-radius:30px;padding:16px 24px;box-shadow:0 5px 24px #0003}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}body[data-theme="2"] .layout{grid-template-columns:1fr 300px}body[data-theme="2"] .hero{border-radius:30px}body[data-theme="2"] .panel{box-shadow:0 8px 30px #174b6410}body[data-theme="3"] .main{display:flex;flex-direction:column}body[data-theme="3"] .mapbox{order:-1;margin-bottom:16px}body[data-theme="3"] .map{height:360px}body[data-theme="3"] .hero h1{font-size:30px}dialog{border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--ink);width:min(420px,90vw);padding:24px}textarea{width:100%;min-height:100px;font:inherit;padding:10px}dialog::backdrop{background:#0007}@media(max-width:800px){.layout,body[data-theme="2"] .layout{grid-template-columns:1fr}.shell{padding:14px}.metrics{grid-template-columns:repeat(2,1fr)}.score{margin-left:0}.panel{padding:16px}.switch{justify-content:flex-start}.logo{font-size:23px}}@media(max-width:420px){.metrics{grid-template-columns:1fr}.hero{gap:8px}.shell{padding:10px}}\n\nbody[data-theme="1"]{--bg:#081525;--panel:#12263a;--accent:#48e5ce;background:radial-gradient(ellipse at 85% 0%,#153c48 0%,#081525 55%);min-height:100vh}.hero{background:#302b24;color:#ffdda0;border-color:#73532d}.track{background:#58452f}.panel{position:relative;transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}.metrics .panel,.side .panel,.mapbox{isolation:isolate;overflow:hidden}.metrics .panel:before,.side .panel:before,.mapbox:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),#48e5ce20,transparent 65%);transition:opacity .25s}.panel.is-hovered{transform:translateY(-5px);border-color:#48e5ce88;box-shadow:0 12px 30px #0005,0 0 18px #48e5ce18}.panel.is-hovered:before{opacity:1}button{transition:transform .18s,background .18s}button:active{transform:scale(.96)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.metrics .panel strong{font-variant-numeric:tabular-nums}.chat{max-height:75vh;overflow:auto}.chat:not([hidden]){animation:appear .25s ease both}@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}.track i{transition:width .65s ease}.map .pin{cursor:pointer;padding:0}.map .pin:hover{transform:scale(1.2)}.demo-note{margin:0 0 18px;color:var(--muted);font-size:12px}.shell{padding-bottom:100px}@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;transform:none!important}}\n\nbody[data-theme="2"]{--bg:#edf5f7;--panel:#fff;--ink:#142b3b;--muted:#536b7b;--accent:#087e91;--line:#d3e4e9;background:radial-gradient(ellipse at 85% 0%,#d5f2ed,transparent 55%),var(--bg);min-height:100vh}body[data-theme="2"] .hero{background:#fff1d7;color:#633c06;border-color:#e9c88f}body[data-theme="2"] .hero[data-risk="Faible"]{background:#e1f6eb;color:#175b43;border-color:#9ed9bd}body[data-theme="2"] .hero[data-risk="Élevé"]{background:#ffeaed;color:#922e42;border-color:#edb2bb}body[data-theme="1"] .hero[data-risk="Faible"]{background:#14392f;color:#a4f4d0}body[data-theme="1"] .hero[data-risk="Élevé"]{background:#48252e;color:#ffb6bf}body[data-theme="2"] .track{background:#d9e3e5}body[data-theme="2"] .panel.is-hovered{box-shadow:0 12px 30px #087e9122;border-color:var(--accent)}.theme-controls{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.theme-controls button{padding:8px;border:0}.theme-controls button[aria-pressed="true"]{background:var(--accent);color:var(--bg);font-weight:700}.bell{position:relative}.badge-count{display:inline-block;background:#e34c58;color:white;border-radius:20px;padding:2px 7px;font-size:12px}.notification-item{padding:12px 0;border-bottom:1px solid var(--line)}.notification-item:last-child{border:0}.notification-item p{margin:6px 0}.notification-item.unread{border-left:3px solid var(--accent);padding-left:10px}.notification-item button{padding:6px 9px;font-size:12px}.notification-item small{display:block;margin:6px 0}.notification-list{max-height:360px;overflow:auto}.notification-dialog{width:min(520px,94vw);max-height:85vh;overflow:auto}.notification-dialog h2{margin:0}.notification-dialog .row{margin-bottom:12px}.notification-item .status{font-size:11px;color:var(--muted)}.notification-item.unread .status{color:var(--accent)}@media(max-width:800px){.theme-controls{order:0}header .spacer{display:none}header{gap:8px}header select{max-width:100%}.bell{flex:1}}\n\n.chat.panel{padding:0;bottom:108px;right:24px;width:min(440px,calc(100vw - 32px));height:min(570px,calc(100dvh - 132px));max-height:none;overflow:hidden;border-radius:27px;box-shadow:0 18px 55px #062b4b35;display:flex;flex-direction:column;z-index:30;transform:none}.chat[hidden]{display:none}.chat-head{display:flex;align-items:center;gap:12px;padding:18px 20px;background:var(--bg);border-bottom:1px solid var(--line)}.chat-head strong{font-size:22px}.chat-head small{display:flex;align-items:center;gap:6px;margin-top:3px}.online-dot{width:9px;height:9px;background:#17b68d;border-radius:50%;display:inline-block}.chat-head #chatZone{margin-left:auto;color:var(--accent);border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:12px;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-head button{padding:4px 8px;border:0;background:transparent;font-size:25px}.chat-scroll{flex:1;min-height:0;overflow:auto;padding:18px;overscroll-behavior:contain}.chat .bubble{width:fit-content;max-width:90%;margin:0 0 14px;padding:14px 16px;border-radius:4px 20px 20px 20px;line-height:1.55;overflow-wrap:anywhere;background:var(--bg);color:var(--ink)}.chat .bubble.user{margin-left:auto;background:#0085bc;color:white;border-radius:20px 4px 20px 20px}.chat-foot{padding:12px 14px 16px;background:var(--bg);border-top:1px solid var(--line)}.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.quick button{border-radius:30px;padding:7px 11px;font-size:12px}.chat-form{display:flex;gap:9px;align-items:center}.chat-form input{min-width:0;flex:1;border-radius:18px;padding:14px;border-color:#0085bc}.chat-form button{flex:none;background:#0085bc;color:white;border:0;border-radius:19px;width:48px;height:48px;padding:10px}.float#chatToggle{z-index:31;background:#0085bc;color:white;display:flex;align-items:center;gap:14px;padding:12px 15px 12px 24px;border-radius:50px;box-shadow:0 9px 26px #0085bc50}.chat-icon{position:relative;display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#ffffff25}.chat-icon i{position:absolute;right:0;top:0;width:10px;height:10px;border-radius:50%;background:#6be6bc}.chat .bubble.welcome{margin-bottom:16px}@media(max-width:520px){.chat.panel{right:8px;width:calc(100vw - 16px);bottom:94px;height:min(570px,calc(100dvh - 110px))}.float#chatToggle{right:12px;bottom:12px}.chat-head{padding:12px}.chat-scroll{padding:12px}}\n\n/* Anchor the conversation and launcher to the same bottom-right corner. */\n#chat.chat.panel{position:fixed;inset:auto 24px 96px auto;width:min(440px,calc(100vw - 48px));height:min(570px,calc(100dvh - 120px));margin:0;z-index:1000;}\n#chatToggle.float{position:fixed;inset:auto 24px 20px auto;margin:0;z-index:1001;}\n@media(max-width:520px){#chat.chat.panel{inset:auto 12px 88px auto;width:calc(100vw - 24px);height:min(570px,calc(100dvh - 100px));}#chatToggle.float{inset:auto 12px 12px auto;}}\n.chat .bubble{white-space:pre-wrap;overflow-wrap:anywhere}.chat .bubble strong{font-weight:700}</style><body data-theme="1"><div class="shell"><header><div><div class="logo">◉ Sunu<span>Alert</span></div><small>Prévention des inondations · Mode démo</small></div><div class="spacer"></div><select id="zone" onchange="updateZone(this.value)"><option>Ouest Foire</option><option>Grand Yoff</option><option>Jaxaay 1</option></select><div class="theme-controls" role="group" aria-label="Langue"><button onclick="setLang(\'fr\')" id="lang-fr">FR</button><button onclick="setLang(\'wo\')" id="lang-wo">WO</button><button onclick="setLang(\'en\')" id="lang-en">EN</button></div><div class="theme-controls" aria-label="Thème"><button id="lightTheme" onclick="setTheme(\'2\')" aria-pressed="false">☀ Clair</button><button id="darkTheme" onclick="setTheme(\'1\')" aria-pressed="true">☾ Sombre</button></div><button class="bell" onclick="document.getElementById(\'notificationDialog\').showModal()">🔔 Notifications <span class="badge-count" id="bellCount">—</span></button><button onclick="locate()">⌖ Me localiser</button><button class="primary" onclick="report.showModal()">＋ Signaler</button></header><p class="demo-note">MODE DÉMO · Données simulées</p><div class="layout"><main class="main"><section class="panel hero"><div><small style="color:inherit">VIGILANCE · DONNÉES SIMULÉES</small><h1 id="place">—</h1><b id="risk">—</b><p>—</p></div><div class="score"><span id="percent">—</span><div style="font-size:12px;font-weight:500">du seuil d’eau</div><div class="track"><i style="width:0"></i></div></div></section><div class="metrics"><div class="panel"><small>◉ Niveau d’eau</small><strong><span id="water">—</span> <small>cm</small></strong><small><span id="threshold">—</span></small></div><div class="panel"><small>☂ Pluie / 24 h</small><strong><span id="rain">—</span> <small>mm</small></strong><small>Mesure simulée</small></div><div class="panel" id="reportsCard" role="button" tabindex="0" style="cursor:pointer" aria-haspopup="dialog"><small>▤ Signalements</small><strong id="count">—</strong><small><span id="verified">—</span></small></div></div><section class="panel mapbox"><h2>Quartiers surveillés</h2><div class="map" id="realMap" style="height:340px;isolation:isolate"></div><small>OpenStreetMap · positions approximatives</small></section></main><aside class="side"><section class="panel"><h3>Alertes récentes</h3><div id="alerts"></div></section><section class="panel"><div class="row"><h3>Notifications</h3><span class="badge-count" id="sideCount">—</span></div><div id="notificationPreview" class="notification-list"></div><button onclick="document.getElementById(\'notificationDialog\').showModal()">Toutes les notifications</button></section><section class="panel"><h3>Les bons réflexes</h3><p>Évitez les rues inondées.</p><p>Surélevez vos biens.</p><p>Suivez les consignes officielles.</p></section><section class="panel"><h3>Une question ?</h3><p class="muted">Sunu vous aide à comprendre les risques.</p><button class="primary" onclick="toggleChat(true)">Discuter avec Sunu</button></section></aside></div></div><section class="panel chat" id="chat" hidden aria-label="Sunu"><div class="chat-head"><div><strong>Sunu</strong><small><i class="online-dot"></i> Assistant IA · Démo</small></div><span id="chatZone"></span><button type="button" aria-label="Fermer" onclick="toggleChat(false)">×</button></div><div class="chat-scroll" id="chatScroll"><div class="bubble welcome">Bonjour ! Je suis Sunu. Posez-moi vos questions sur le risque d’inondation, la pluie ou les consignes de sécurité.</div><div id="reply" role="log" aria-live="polite"></div></div><div class="chat-foot"><div class="quick"><button onclick="answer(\'Risque ici ?\')">Risque ici ?</button><button onclick="answer(\'Pluie prévue ?\')">Pluie prévue ?</button><button onclick="answer(\'Conseils\')">Conseils</button></div><form onsubmit="event.preventDefault();answer(msg.value,true);msg.value=\'\'" class="chat-form"><input id="msg" placeholder="Posez une question à Sunu…" autocomplete="off"><button type="submit" aria-label="Envoyer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M22 2 9 15M22 2 15 22 9 15 2 9 22 2Z"/></svg></button></form></div></section><button class="primary float" id="chatToggle" aria-expanded="false" aria-controls="chat" onclick="toggleChat()">Sunu <span class="chat-icon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a9 9 0 0 1-9 9 10 10 0 0 1-4-.8L3 21l1.3-5A9 9 0 1 1 21 11.5Z"/><path stroke-linecap="round" d="M8 12h.1m4 0h.1m4 0h.1"/></svg><i></i></span></button><dialog id="reportsDialog" class="notification-dialog" aria-labelledby="reportsTitle"><div class="row"><h2 id="reportsTitle">Signalements</h2><div class="spacer"></div><button id="reportsClose" type="button" aria-label="Fermer">✕</button></div><p id="reportsZone" class="muted"></p><div id="reportsList" class="notification-list" aria-live="polite"></div></dialog><dialog id="report"><h2>Signaler une situation</h2><form onsubmit="event.preventDefault();submitReport(this)"><textarea required placeholder="Décrivez la situation…"></textarea><div class="row"><button type="button" onclick="report.close()">Annuler</button><button class="primary">Envoyer</button></div></form></dialog><dialog id="notificationDialog" class="notification-dialog"><div class="row"><h2>Notifications</h2><div class="spacer"></div><button aria-label="Fermer" onclick="document.getElementById(\'notificationDialog\').close()">✕</button></div><div class="row"><button onclick="markAll()">Tout marquer comme lu</button><button id="filterButton" aria-pressed="false" onclick="toggleUnread()">Non lues uniquement</button></div><div id="notificationFull" class="notification-list"></div><small>Notifications · Mode démo</small></dialog><script>function theme(n){document.body.dataset.theme=n;document.querySelectorAll(\'.switch button\').forEach((b,i)=>b.classList.toggle(\'active\',i===n-1))}function answer(q){if(!q.trim())return;let d=document.createElement(\'div\');d.className=\'bubble\';d.textContent=q+\' — Aperçu Sunu : les données de cette maquette sont simulées. Évitez les zones inondées et suivez les consignes officielles.\';document.getElementById(\'reply\').replaceChildren(d)}function locate(){alert(\'Aperçu : dans la version finale, le navigateur demandera votre autorisation GPS. Aucune position collectée ici.\')}\nconst $=id=>document.getElementById(id);const samples={\'Ouest Foire\':[80,23,\'Moyen\'],\'Grand Yoff\':[30,5,\'Faible\'],\'Jaxaay 1\':[130,12,\'Élevé\']};let animations={};function animateNumber(id,target){cancelAnimationFrame(animations[id]);const el=$(id),start=Number(el.textContent)||0,t0=performance.now();if(matchMedia(\'(prefers-reduced-motion: reduce)\').matches){el.textContent=target;return}function frame(t){const p=Math.min(1,(t-t0)/450);el.textContent=Math.round(start+(target-start)*(1-(1-p)**3));if(p<1)animations[id]=requestAnimationFrame(frame);else el.textContent=target}animations[id]=requestAnimationFrame(frame)}function updateZone(name){const [w,r,risk]=samples[name];$(\'place\').textContent=name;$(\'risk\').textContent=\'Risque \'+risk;animateNumber(\'water\',w);animateNumber(\'rain\',r);$(\'percent\').textContent=w+\'%\';document.querySelector(\'.track i\').style.width=Math.min(w,100)+\'%\';const hero=document.querySelector(\'.hero\');hero.dataset.risk=risk;hero.querySelector(\'small\').textContent=risk===\'Faible\'?\'SITUATION CALME · DONNÉES SIMULÉES\':risk===\'Élevé\'?\'DANGER SIMULÉ · DONNÉES SIMULÉES\':\'VIGILANCE · DONNÉES SIMULÉES\';hero.querySelector(\'p\').textContent=risk===\'Faible\'?\'Restez informé.\':risk===\'Élevé\'?\'Évitez les zones inondées et suivez les consignes officielles.\':\'Surveillez les zones basses et préparez-vous.\'}function selectZone(name){$(\'zone\').value=name;updateZone(name)}document.querySelectorAll(\'.metrics .panel,.side .panel,.mapbox\').forEach(card=>{card.addEventListener(\'pointerenter\',e=>{if(e.pointerType===\'mouse\')card.classList.add(\'is-hovered\')});card.addEventListener(\'pointermove\',e=>{if(e.pointerType!==\'mouse\')return;const r=card.getBoundingClientRect();card.style.setProperty(\'--mx\',`${e.clientX-r.left}px`);card.style.setProperty(\'--my\',`${e.clientY-r.top}px`)});card.addEventListener(\'pointerleave\',()=>card.classList.remove(\'is-hovered\'))});\n\nfunction setTheme(t){document.body.dataset.theme=t;$(\'lightTheme\').setAttribute(\'aria-pressed\',String(t===\'2\'));$(\'darkTheme\').setAttribute(\'aria-pressed\',String(t===\'1\'));try{localStorage.setItem(\'sunu-theme\',t)}catch(e){}}\ntry{setTheme(localStorage.getItem(\'sunu-theme\')===\'2\'?\'2\':\'1\')}catch(e){setTheme(\'1\')}\nconst notices=[{id:1,title:\'Vigilance · Ouest Foire\',message:\'Le niveau d’eau simulé approche du seuil.\',time:\'Il y a 2 min\',read:false},{id:2,title:\'Danger simulé · Jaxaay 1\',message:\'Le seuil d’eau est dépassé dans la simulation.\',time:\'Il y a 8 min\',read:false},{id:3,title:\'Signalement · Ouest Foire\',message:\'Un signalement de démonstration attend une vérification.\',time:\'Il y a 15 min\',read:false}];let unreadOnly=false;\nfunction renderNotifications(){const count=notices.filter(n=>!n.read).length;$(\'bellCount\').textContent=count;$(\'sideCount\').textContent=count;for(const [id,items] of [[\'notificationPreview\',notices.slice(0,2)],[\'notificationFull\',notices.filter(n=>!unreadOnly||!n.read)]]){const root=$(id);root.replaceChildren();if(!items.length){root.textContent=\'Aucune notification non lue.\';continue}for(const n of items){const item=document.createElement(\'div\');item.className=\'notification-item\'+(n.read?\'\':\' unread\');const title=document.createElement(\'b\');title.textContent=n.title;const p=document.createElement(\'p\');p.textContent=n.message;const time=document.createElement(\'small\');time.textContent=n.time+\' · Simulée\';const status=document.createElement(\'span\');status.className=\'status\';status.textContent=n.read?\'Lue\':\'Non lue\';item.append(title,p,time,status);if(!n.read){const b=document.createElement(\'button\');b.textContent=\'Marquer comme lue\';b.style.marginLeft=\'8px\';b.onclick=()=>{n.read=true;renderNotifications()};item.append(b)}root.append(item)}}}\nfunction markAll(){notices.forEach(n=>n.read=true);renderNotifications()}function toggleUnread(){unreadOnly=!unreadOnly;$(\'filterButton\').setAttribute(\'aria-pressed\',String(unreadOnly));$(\'filterButton\').textContent=unreadOnly?\'Afficher toutes\':\'Non lues uniquement\';renderNotifications()}\n\nconst translations = {"Prévention des inondations · Mode démo": ["Flood prevention · Demo mode", "Aar ci mbënn · Mode démo"], "☀ Clair": ["☀ Light", "☀ Leer"], "☾ Sombre": ["☾ Dark", "☾ Ñuul"], "🔔 Notifications": ["🔔 Notifications", "🔔 Artu yi"], "⌖ Me localiser": ["⌖ Locate me", "⌖ Wutal sama bérab"], "＋ Signaler": ["＋ Report", "＋ Yëgle"], "MODE DÉMO · Données simulées": ["DEMO MODE · Simulated data", "Mode démo · Xibaar yu ñu defar"], "VIGILANCE · DONNÉES SIMULÉES": ["CAUTION · SIMULATED DATA", "ARTU · XIBAAR YU ÑU DEFAR"], "SITUATION CALME · DONNÉES SIMULÉES": ["CALM · SIMULATED DATA", "DAL NA · XIBAAR YU ÑU DEFAR"], "DANGER SIMULÉ · DONNÉES SIMULÉES": ["SIMULATED DANGER · SIMULATED DATA", "MUSIBA BU ÑU DEFAR · XIBAAR YU ÑU DEFAR"], "Risque moyen": ["Medium risk", "Musiba bu diggu"], "Risque Moyen": ["Medium risk", "Musiba bu diggu"], "Risque Faible": ["Low risk", "Musiba bu tuuti"], "Risque Élevé": ["High risk", "Musiba bu rëy"], "Surveillez les zones basses et préparez-vous.": ["Monitor low-lying areas and prepare.", "Xool gox yi suufe te waajal."], "Restez informé.": ["Stay informed.", "Toppal xibaar yi."], "Évitez les zones inondées et suivez les consignes officielles.": ["Avoid flooded areas and follow official guidance.", "Moytul gox yi ndox fees te topp ndigal yi."], "du seuil d’eau": ["of water threshold", "ci dayu ndox mi"], "◉ Niveau d’eau": ["◉ Water level", "◉ Dayu ndox mi"], "Seuil : 100 cm": ["Threshold: 100 cm", "Dayu artu : 100 cm"], "☂ Pluie / 24 h": ["☂ Rain / 24 h", "☂ Taw / 24 h"], "Mesure simulée": ["Simulated measurement", "Natt bu ñu defar"], "▤ Signalements": ["▤ Reports", "▤ Yëgle yi"], "Non vérifiés": ["Unverified", "Seetluwuñu"], "Quartiers surveillés": ["Monitored neighborhoods", "Gox yi ñuy topp"], "OpenStreetMap · positions approximatives": ["OpenStreetMap · approximate locations", "OpenStreetMap · bérab yu ñu xayma"], "Alertes récentes": ["Recent alerts", "Artu yu bees"], "● Vigilance à Ouest Foire": ["● Caution in Ouest Foire", "● Artu ci Ouest Foire"], "Niveau d’eau proche du seuil.": ["Water level near threshold.", "Ndox mi jege na dayu artu."], "Simulation": ["Simulation", "Xibaar bu ñu defar"], "Situation calme.": ["Calm conditions.", "Dal na."], "Notifications": ["Notifications", "Artu yi"], "Toutes les notifications": ["All notifications", "Artu yépp"], "Les bons réflexes": ["Safety tips", "Ndigal yi"], "Évitez les rues inondées.": ["Avoid flooded streets.", "Moytul mbedd yi ndox fees."], "Surélevez vos biens.": ["Raise your belongings.", "Yékkati sa yëf yi."], "Suivez les consignes officielles.": ["Follow official guidance.", "Toppal ndigal yi."], "Une question ?": ["Any questions?", "Am nga laaj?"], "Sunu vous aide à comprendre les risques.": ["Sunu helps you understand risks.", "Sunu dina la dimbali nga xam musiba yi."], "Discuter avec Sunu": ["Chat with Sunu", "Waxtaan ak Sunu"], "◉ Sunu · Assistant": ["◉ Sunu · Assistant", "◉ Sunu · Ndimbal"], "Bonjour ! Comment puis-je vous aider ?": ["Hello! How can I help?", "Salaam! Naka laa la mën a dimbali?"], "Mon risque": ["My risk", "Sama musiba"], "Conseils": ["Advice", "Ndigal"], "Votre question…": ["Your question…", "Sa laaj…"], "Envoyer": ["Send", "Yónnee"], "Signaler une situation": ["Report a situation", "Yëgle jafe-jafe"], "Décrivez la situation…": ["Describe the situation…", "Wax li nga gis…"], "Annuler": ["Cancel", "Bàyyi"], "Tout marquer comme lu": ["Mark all as read", "Def yépp ñu jàng ko"], "Non lues uniquement": ["Unread only", "Yu jàngagul rekk"], "Afficher toutes": ["Show all", "Wone yépp"], "Notifications · Mode démo": ["Fictional notifications · Demo mode", "Artu yu ñu defar · Mode démo"], "Vigilance · Ouest Foire": ["Caution · Ouest Foire", "Artu · Ouest Foire"], "Le niveau d’eau simulé approche du seuil.": ["Simulated water level is near threshold.", "Ndox mi ñu defar jege na dayu artu."], "Danger simulé · Jaxaay 1": ["Simulated danger · Jaxaay 1", "Musiba bu ñu defar · Jaxaay 1"], "Le seuil d’eau est dépassé dans la simulation.": ["Water threshold exceeded in simulation.", "Ndox mi weesu na dayu artu ci simulation bi."], "Signalement · Ouest Foire": ["Report · Ouest Foire", "Yëgle · Ouest Foire"], "Un signalement de démonstration attend une vérification.": ["A demo report awaits verification.", "Yëgle bu ñu defar mi ngi xaar seetlu."], "Il y a 2 min": ["2 min ago", "2 simili ci ginnaaw"], "Il y a 8 min": ["8 min ago", "8 simili ci ginnaaw"], "Il y a 15 min": ["15 min ago", "15 simili ci ginnaaw"], "Simulée": ["Simulated", "Ñu defar"], "Lue": ["Read", "Jàng na"], "Non lue": ["Unread", "Jàngagul"], "Marquer comme lue": ["Mark as read", "Def ko ñu jàng ko"], "Aucune notification non lue.": ["No unread notifications.", "Amul artu bu jàngagul."], "Quel est le risque ?": ["What is the risk?", "Ban musiba la am?"], "Que faire ?": ["What should I do?", "Lan laa war a def?"], "Aperçu Sunu : les données de cette maquette sont simulées. Évitez les zones inondées et suivez les consignes officielles.": ["Sunu preview: this mockup uses simulated data. Avoid flooded areas and follow official guidance.", "Sunu: xibaar yii ñu defar lañu. Moytul gox yi ndox fees te topp ndigal yi."], "Signalement ajouté à la maquette uniquement.": ["Report added to the mockup only.", "Yëgle bi ci maquette bi rekk lañu ko bind."], "Aperçu : dans la version finale, le navigateur demandera votre autorisation GPS. Aucune position collectée ici.": ["Preview: the final version will request GPS permission. No location collected here.", "Version bi mujj dina la laaj ndigal GPS. Duñu jël sa bérab fii."], "Fermer": ["Close", "Tëj"], "Thème": ["Theme", "Melokaan"]};\nlet language=\'fr\'; const tr=x=>language===\'fr\'?x:(translations[x]?.[language===\'en\'?0:1]||x);\nconst originals=new WeakMap();\nfunction translateTree(root){const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){if(n.parentElement.closest(\'script,style,#reply,#realMap,#alerts,#notificationPreview,#notificationFull,#risk,#threshold,#verified,#place,.hero p,.hero small,#chatZone\'))continue;let raw=originals.get(n);if(raw===undefined){raw=n.nodeValue;originals.set(n,raw)}const k=raw.trim();if(translations[k])n.nodeValue=raw.replace(k,tr(k));}for(const el of root.querySelectorAll(\'[placeholder],[aria-label]\'))for(const a of [\'placeholder\',\'aria-label\'])if(el.hasAttribute(a)){if(!el.hasAttribute(\'data-original-\'+a))el.setAttribute(\'data-original-\'+a,el.getAttribute(a));el.setAttribute(a,tr(el.getAttribute(\'data-original-\'+a)));}}\nconst oldUpdate=updateZone;updateZone=function(name){oldUpdate(name);for(const el of [document.querySelector(\'.hero small\'),$(\'risk\'),document.querySelector(\'.hero p\')]){for(const n of el.childNodes)originals.delete(n)}translateTree(document.querySelector(\'.hero\'))};\nconst oldRender=renderNotifications;renderNotifications=function(){oldRender();for(const id of [\'notificationPreview\',\'notificationFull\']){const root=$(id);for(const el of root.querySelectorAll(\'small\')){const raw=el.textContent.split(\' · \');el.textContent=tr(raw[0])+\' · \'+tr(raw[1]);}translateTree(root)}$(\'filterButton\').textContent=tr(unreadOnly?\'Afficher toutes\':\'Non lues uniquement\')};\nanswer=function(q){if(!q.trim())return;const d=document.createElement(\'div\');d.className=\'bubble\';d.textContent=tr(q)+\' — \'+tr(\'Aperçu Sunu : les données de cette maquette sont simulées. Évitez les zones inondées et suivez les consignes officielles.\');$(\'reply\').replaceChildren(d)};\nlocate=function(){alert(tr(\'Aperçu : dans la version finale, le navigateur demandera votre autorisation GPS. Aucune position collectée ici.\'))};\nfunction setLang(l){language=l;document.documentElement.lang=l;for(const k of [\'fr\',\'wo\',\'en\'])$(\'lang-\'+k).setAttribute(\'aria-pressed\',String(k===l));translateTree(document.body);updateZone($(\'zone\').value);renderNotifications();$(\'filterButton\').textContent=tr(unreadOnly?\'Afficher toutes\':\'Non lues uniquement\');try{localStorage.setItem(\'sunu-lang\',l)}catch(e){}}\n\nObject.assign(translations,{\n\'Assistant IA · Démo\':[\'AI assistant · Demo\',\'Ndimbal IA · Démo\'],\n\'Bonjour ! Je suis Sunu. Posez-moi vos questions sur le risque d’inondation, la pluie ou les consignes de sécurité.\':[\'Hello! I’m Sunu. Ask me about flood risk, rainfall or safety advice.\',\'Salaam! Maa ngi tudd Sunu. Laaj ma ci mbënn, taw walla ndigal yi.\'],\n\'Risque ici ?\':[\'Risk here?\',\'Musiba fii?\'], \'Pluie prévue ?\':[\'Rain forecast?\',\'Ndax taw dina am?\'], \'Posez une question à Sunu…\':[\'Ask Sunu a question…\',\'Laaj Sunu…\'],\n\'Cette maquette ne fournit pas de prévisions météo réelles.\':[\'This prototype does not provide real weather forecasts.\',\'Maquette bii du joxe xibaar dëgg ci taw.\'],\n\'Données de démonstration uniquement.\':[\'Demo data only.\',\'Xibaar yu ñu defar rekk.\']});\nObject.assign(translations,{"Langue": ["Language", "Làkk"], "Envoyer": ["Send", "Yónnee"], "OpenStreetMap · positions approximatives": ["OpenStreetMap · approximate locations", "OpenStreetMap · bérab yu ñu xayma"], "MODE DÉMO · Données simulées": ["DEMO MODE · Simulated data", "MODE DÉMO · Xibaar yu ñu defar"], "Notifications · Mode démo": ["Notifications · Demo mode", "Artu yi · Mode démo"], "du seuil d’eau": ["of water threshold", "ci dayu ndox mi"]});\nfunction toggleChat(open){const c=$(\'chat\');const show=open===undefined?c.hidden:open;c.hidden=!show;$(\'chatToggle\').setAttribute(\'aria-expanded\',String(show));$(\'chatZone\').textContent=$(\'zone\').value;if(show){$(\'chatScroll\').scrollTop=$(\'chatScroll\').scrollHeight;}}\nconst prevUpdateChat=updateZone;updateZone=function(name){prevUpdateChat(name);$(\'chatZone\').textContent=name};\nanswer=function(q,typed=false){if(!q.trim())return;toggleChat(true);const user=document.createElement(\'div\');user.className=\'bubble user\';user.textContent=typed?q:tr(q);const bot=document.createElement(\'div\');bot.className=\'bubble\';bot.textContent=q===\'Risque ici ?\'?$(\'zone\').value+\' · \'+$(\'risk\').textContent+\' · \'+tr(\'Données de démonstration uniquement.\'):q===\'Pluie prévue ?\'?tr(\'Cette maquette ne fournit pas de prévisions météo réelles.\'):tr(\'Aperçu Sunu : les données de cette maquette sont simulées. Évitez les zones inondées et suivez les consignes officielles.\');$(\'reply\').append(user,bot);$(\'chatScroll\').scrollTop=$(\'chatScroll\').scrollHeight};\ndocument.addEventListener(\'keydown\',e=>{if(e.key===\'Escape\'&&!$(\'chat\').hidden)toggleChat(false)});\n\n// Language initialized after real API handlers are installed.\n\nlet historySunu=[], current=null, mapSunu=null, markers=null, gps=null, busy=false, seq=0;\nasync function api(path,body){const r=await fetch(\'/ui/\'+path,body===undefined?{}:{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify(body)});if(!r.ok)throw Error(await r.text());return r.json()}\nconst labelZone=()=> $(\'zone\').selectedOptions[0]?.textContent||\'\';\nconst oldToggle=toggleChat;toggleChat=function(open){oldToggle(open);$(\'chatZone\').textContent=labelZone()};\nfunction renderSunuReply(el, value){const parts=String(value??\'\').split(/(\\*\\*[^*\\n]+\\*\\*)/g);el.replaceChildren();for(const part of parts){if(part.startsWith(\'**\')&&part.endsWith(\'**\')&&part.length>4){const strong=document.createElement(\'strong\');strong.textContent=part.slice(2,-2);el.append(strong)}else{el.append(document.createTextNode(part))}}}\nfunction node(tag,text){const e=document.createElement(tag);e.textContent=text;return e}\nfunction local(fr,en,wo){return language===\'en\'?en:language===\'wo\'?wo:fr}\nfunction notificationText(n){const expected=\'Risque de montée des eaux détecté à \'+n.title+\'.\';return n.message===expected?local(expected,\'Risk of rising water detected in \'+n.title+\'.\',\'Artu: ndox mën na yéeg ci \'+n.title+\'.\'):n.message}\nfunction paint(d){current=d;renderReports();const s=d.s;if(!s)return;const risk=s.niv===\'Elevé\'?\'Élevé\':s.niv;const pct=s.seuil?Math.round(100*s.eau/s.seuil):0;const hero=document.querySelector(\'.hero\');hero.dataset.risk=risk;$(\'place\').textContent=s.nom;$(\'risk\').textContent=local(\'Risque \',\'Risk \',\'Musiba \')+local(risk,risk===\'Élevé\'?\'High\':risk===\'Moyen\'?\'Medium\':risk===\'Faible\'?\'Low\':\'Unknown\',risk===\'Élevé\'?\'Rëy\':risk===\'Moyen\'?\'Diggu\':risk===\'Faible\'?\'Tuuti\':\'Xameesuko\');hero.querySelector(\'small\').textContent=s.src===\'dataset\'?local(\'SCÉNARIO SIMULÉ · PAS DE MESURE ACTUELLE\',\'SIMULATED SCENARIO · NO CURRENT MEASUREMENT\',\'Simulation · natt bu bees amul\'):local(\'MESURE API SIMULÉE · \'+s.ts.slice(0,16),\'SIMULATED API MEASUREMENT · \'+s.ts.slice(0,16),\'Natt API bu ñu defar · \'+s.ts.slice(0,16));hero.querySelector(\'p\').textContent=local(d.advice[0],d.advice[1],d.advice[2]);animateNumber(\'water\',s.eau);animateNumber(\'rain\',s.pluie);$(\'percent\').textContent=pct+\'%\';document.querySelector(\'.track i\').style.width=Math.min(100,pct)+\'%\';$(\'threshold\').textContent=local(\'Seuil : \',\'Threshold: \',\'Dayu artu : \')+s.seuil+\' cm\';$(\'count\').textContent=d.reports.length;$(\'verified\').textContent=d.reports.filter(r=>r.verification_status===\'verified\').length+\' \'+local(\'vérifiés\',\'verified\',\'Seetlu nañu\');$(\'chatZone\').textContent=s.nom;notices.splice(0,notices.length,...d.notifications.map(n=>({id:n.notification_id,title:n.quartier||n.zone_id,message:n.message,time:String(n.timestamp).slice(0,16),read:n.read})));renderNotifications();$(\'alerts\').replaceChildren(...d.alerts.slice(0,5).map(a=>{const e=node(\'div\',\'\');e.className=\'notice\';e.append(node(\'b\',a.quartier||a.zone_id),node(\'p\',String(a.water_level_cm)+\' cm / \'+a.alerte_level_cm+\' cm\'));return e}));if(window.L){if(!mapSunu){mapSunu=L.map(\'realMap\').setView([14.75,-17.3],11);L.tileLayer(\'https://tile.openstreetmap.org/{z}/{x}/{y}.png\',{attribution:\'© OpenStreetMap\',maxZoom:18}).addTo(mapSunu);markers=L.layerGroup().addTo(mapSunu)}markers.clearLayers();for(const p of d.points){const m=L.circleMarker([p.lat,p.lon],{radius:8,color:\'#fff\',fillColor:p.color,fillOpacity:.9}).addTo(markers);m.bindTooltip(node(\'span\',p.name+\' · \'+(p.water==null||p.threshold==null||p.rain==null?local(\'Aucune mesure API\',\'No API measurement\',\'Natt API amul\'):p.water+\' cm / \'+p.threshold+\' cm · \'+p.rain+\' mm\')));m.on(\'mouseover\',()=>m.setRadius(13));m.on(\'mouseout\',()=>m.setRadius(8));m.on(\'click\',()=>selectZone(p.id))}if(s.lat!=null&&s.lon!=null&&mapSunu._sunuZone!==s.zid){mapSunu.setView([s.lat,s.lon],12);mapSunu._sunuZone=s.zid}}}\nupdateZone=async function(id){if(!id)return;const token=++seq;try{const d=await api(\'state?zone=\'+encodeURIComponent(id));if(token===seq)paint(d)}catch(e){if(token!==seq)return;current=null;renderReports();for(const id of [\'water\',\'rain\'])cancelAnimationFrame(animations[id]);for(const id of [\'place\',\'water\',\'rain\',\'percent\',\'threshold\',\'count\',\'verified\'])$(id).textContent=\'—\';document.querySelector(\'.hero\').dataset.risk=\'\';document.querySelector(\'.hero p\').textContent=\'—\';document.querySelector(\'.track i\').style.width=\'0%\';$(\'risk\').textContent=local(\'Connexion impossible\',\'Connection failed\',\'Connexion amul\');console.error(e)}};\nselectZone=function(id){$(\'zone\').value=id;updateZone(id)};\nrenderNotifications=function(){const count=notices.filter(n=>!n.read).length;$(\'bellCount\').textContent=count;$(\'sideCount\').textContent=count;for(const [id,items] of [[\'notificationPreview\',notices.slice(0,2)],[\'notificationFull\',notices.filter(n=>!unreadOnly||!n.read)]]){const root=$(id);root.replaceChildren();if(!items.length)root.textContent=local(\'Aucune notification.\',\'No notifications.\',\'Amul artu.\');for(const n of items){const e=node(\'div\',\'\');e.className=\'notification-item\'+(n.read?\'\':\' unread\');e.append(node(\'b\',n.title),node(\'p\',notificationText(n)),node(\'small\',n.time),node(\'span\',local(n.read?\'Lue\':\'Non lue\',n.read?\'Read\':\'Unread\',n.read?\'Jàng na\':\'Jàngagul\')));if(!n.read){const b=node(\'button\',local(\'Marquer comme lue\',\'Mark as read\',\'Jàng na\'));b.onclick=async()=>{try{await api(\'read\',{id:n.id});updateZone($(\'zone\').value)}catch(e){alert(local(\'Lecture impossible\',\'Could not mark as read\',\'Jàng bi antuwul\'))}};e.append(b)}root.append(e)}}};\nmarkAll=async function(){try{await api(\'read\',{all:true});updateZone($(\'zone\').value)}catch(e){alert(local(\'Lecture impossible\',\'Could not mark as read\',\'Jàng bi antuwul\'))}};\nanswer=async function(q,typed=false){if(!q.trim()||busy)return;busy=true;toggleChat(true);q=typed?q:tr(q);const u=node(\'div\',q);u.className=\'bubble user\';const b=node(\'div\',\'…\');b.className=\'bubble\';$(\'reply\').append(u,b);try{const d=await api(\'chat\',{question:q,zone:$(\'zone\').value,lang:language,history:historySunu,gps});renderSunuReply(b,d.reply);historySunu.push({role:\'user\',content:q},{role:\'assistant\',content:d.reply})}catch(e){b.textContent=local(\'Assistant indisponible\',\'Assistant unavailable\',\'Assistant amul\')}finally{busy=false;$(\'chatScroll\').scrollTop=$(\'chatScroll\').scrollHeight}};\nlocate=function(){if(!navigator.geolocation){alert(local(\'Géolocalisation indisponible\',\'Geolocation unavailable\',\'GPS amul\'));return;} navigator.geolocation.getCurrentPosition(async p=>{gps=[p.coords.latitude,p.coords.longitude];try{const d=await api(\'gps\',{lat:gps[0],lon:gps[1]});if(d.zone)selectZone(d.zone);else alert(local(\'Aucun quartier proche\',\'No nearby zone\',\'Gox amul\'))}catch(e){alert(local(\'Localisation impossible\',\'Could not locate you\',\'Mëneesula gis sa bérab\'))}},e=>alert(local(\'Position indisponible ou autorisation refusée\',\'Location unavailable or permission denied\',\'GPS amul walla ndigal amul\')),{enableHighAccuracy:true,timeout:10000})};\nasync function submitReport(form){const button=form.querySelector(\'button[type="submit"],button.primary\');if(button.disabled)return;button.disabled=true;try{const d=await api(\'report\',{zone:$(\'zone\').value,description:form.querySelector(\'textarea\').value});const message=String(d.message||\'\');let confirmation;if(message.startsWith(\'Signalement enregistré pour \')){confirmation=local(\'Signalement enregistré et sauvegardé. Non vérifié.\',\'Report registered and saved. Unverified.\',\'Yëgle bi bind nañu ko te denc ko. Seetluwuñu ko.\')}else if(message.startsWith(\'Signalement sauvegardé pour \')){confirmation=local(\'Signalement sauvegardé localement. En attente de synchronisation avec l’API.\',\'Report saved locally. Awaiting API synchronization.\',\'Yëgle bi denc nañu ko ci masin bi. Mi ngi xaar API bi.\')}else{alert(local(\'Enregistrement non confirmé.\',\'Report registration not confirmed.\',\'Wóorul ne yëgle bi bind nañu ko.\'));return}form.reset();$(\'report\').close();alert(confirmation);updateZone($(\'zone\').value)}catch(e){alert(local(\'Impossible de confirmer l’enregistrement.\',\'Could not confirm report registration.\',\'Mëneesula dëggal bindug yëgle bi.\'))}finally{button.disabled=false}}\n\nnotices.length=0;try{language=[\'fr\',\'wo\',\'en\'].includes(localStorage.getItem(\'sunu-lang\'))?localStorage.getItem(\'sunu-lang\'):\'fr\'}catch(e){}document.documentElement.lang=language;for(const k of [\'fr\',\'wo\',\'en\'])$(\'lang-\'+k).setAttribute(\'aria-pressed\',String(k===language));translateTree(document.body);renderNotifications();\n(async()=>{try{const d=await api(\'zones\');$(\'zone\').replaceChildren(...d.map(([name,id])=>{const o=node(\'option\',name);o.value=id;return o}));const preferred=d.find(([n])=>n.startsWith(\'Ouest Foire\'));if(preferred)$(\'zone\').value=preferred[1];updateZone($(\'zone\').value);setInterval(()=>updateZone($(\'zone\').value),30000)}catch(e){$(\'risk\').textContent=local(\'API indisponible\',\'API unavailable\',\'API amul\');console.error(e)}})();\n\nfunction renderReports(){\n const root=$(\'reportsList\');root.replaceChildren();\n $(\'reportsTitle\').textContent=local(\'Signalements\',\'Reports\',\'Yëgle yi\');\n $(\'reportsClose\').setAttribute(\'aria-label\',local(\'Fermer\',\'Close\',\'Tëj\'));\n $(\'reportsZone\').textContent=labelZone();\n if(!current||current.s?.zid!==$(\'zone\').value){root.textContent=local(\'Données indisponibles ou en cours de chargement.\',\'Data unavailable or loading.\',\'Xibaar amul walla mi ngi ñëw.\');return;}\n const reports=current.reports||[];\n if(!reports.length){root.textContent=local(\'Aucun signalement pour ce quartier.\',\'No reports for this neighborhood.\',\'Amul yëgle ci gox bii.\');return;}\n for(const r of reports){const item=node(\'div\',\'\');item.className=\'notification-item\';\n const verified=r.verification_status===\'verified\';\n item.append(node(\'b\',verified?local(\'Vérifié\',\'Verified\',\'Seetlu nañu ko\'):local(\'Non vérifié\',\'Unverified\',\'Seetluwuñu ko\')),node(\'p\',String(r.description||\'\')),node(\'small\',String(r.timestamp||\'\').replace(\'T\',\' \').slice(0,16)+\' UTC\'));\n root.append(item);}\n}\nfunction openReports(){renderReports();$(\'reportsDialog\').showModal();updateZone($(\'zone\').value);}\n$(\'reportsCard\').addEventListener(\'click\',openReports);\n$(\'reportsCard\').addEventListener(\'keydown\',e=>{if(e.key===\'Enter\'||e.key===\' \'){e.preventDefault();openReports();}});\n$(\'reportsClose\').addEventListener(\'click\',()=>$(\'reportsDialog\').close());\n</script></body></html>\n'
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
-import uvicorn
-from agent import (appel_api, demarrer_api, quartiers, situation, dataset, niveau, signalements, dernieres, repondre, chercher_zones, enregistrer_signalement, marquer_notification_lue)
-app = FastAPI()
-@app.get('/', response_class=HTMLResponse)
-def index(): return HTML
-@app.get('/ui/zones')
-def zones(): return quartiers()
-@app.get('/ui/state')
-def state(zone: str):
-    s=situation(zone)
-    if not s: raise HTTPException(404,'Zone inconnue')
-    z=(appel_api('GET','/zones')[0] or {}).get('zones',[])
-    live={x['zone_id']:x for x in z}; pts=[]
-    for zid, ms in dataset().items():
-        m=ms.get('eau_proche_seuil') or next(iter(ms.values())); a=live.get(zid,{})
-        w=a.get('latest_water_level_cm'); t=a.get('alerte_level_cm'); r=a.get('precipitation_mm'); n=niveau(w,t,r)[0]
-        pts.append(dict(id=zid,name=m['quartier'],lat=m['latitude'],lon=m['longitude'],water=w,threshold=t,rain=r,color={'Faible':'#22c55e','Moyen':'#f59e0b','Elevé':'#ef4444'}.get(n,'#94a3b8')))
-    advice={'Faible':['Restez informé.','Stay informed.','Toppal xibaar yi.'],'Moyen':['Surveillez le niveau d’eau.','Monitor water levels.','Xool ndox mi.'],'Elevé':['Évitez les zones inondées.','Avoid flooded areas.','Moytul gox yi ndox daj.']}
-    return dict(s=s,points=pts,reports=signalements(zone)[0],alerts=dernieres((appel_api('GET','/alerts')[0] or {}).get('alerts',[])),notifications=list(reversed((appel_api('GET','/notifications')[0] or {}).get('notifications',[]))),advice=advice.get(s['niv'],['—']*3))
-@app.post('/ui/chat')
-def chat(d:dict):
-    ctx='\n[Quartier sélectionné : '+str(d['zone'])+' ; GPS : '+str(d.get('gps'))+']'
-    rep,_=repondre(d['question']+ctx,d.get('history',[]),langue=d.get('lang','fr')); return {'reply':rep}
-@app.post('/ui/gps')
-def gps(d:dict):
-    z,_=chercher_zones(d['lat'],d['lon'],20); return {'zone':z[0]['zone_id'] if z else None}
-@app.post('/ui/report')
-def report(d:dict): return {'message':enregistrer_signalement(d['zone'],d['description'])}
-@app.post('/ui/read')
-def read(d:dict):
-    if d.get('all'):
-        data, err = appel_api('GET','/notifications')
-        if err: raise HTTPException(503, 'Notifications indisponibles')
-        ids = [n['notification_id'] for n in data.get('notifications',[]) if not n['read']]
+"""SUNU ALERT · interface Gradio (tableau de bord sur une page).
+Lancer l'API : uvicorn communication.main:app --port 8000   puis, dans un autre terminal : python app.py"""
+import html
+import json
+import math
+import zlib
+import sys
+from functools import lru_cache
+
+import gradio as gr
+
+import evaluer_zone as ez
+from agent import (CLE_OK, DATASET, MODELE, appel_api, dernieres, enregistrer_signalement, marquer_notification_lue, niveau, repondre,
+                   signalements, synchroniser)
+
+# ------------------------------------------------------------------ Textes FR | EN | Wolof
+# Wolof : traduction de travail, à faire relire par un locuteur natif (si la case est vide, le français est utilisé).
+_TXT = """
+badge_demo|Mode démo • Données simulées|Demo mode • Simulated data|
+avert|Données simulées : ne remplace pas une alerte officielle.|Simulated data: not an official alert.|Xibaar yu ñuy defar la : du artu bu nga xam.
+acc_p|Découvrez instantanément s'il existe un risque d'inondation dans votre quartier au Sénégal, à partir du niveau d'eau et de la pluie.|Instantly find out whether your neighborhood in Senegal is at risk of flooding, based on water level and rainfall.|
+acc_geo|Me géolocaliser|Locate me|Wutal sama bérab
+acc_man|Choisir un quartier manuellement|Choose a neighborhood manually|Tànn gox bi say boppam
+acc_note|Si la position est refusée, choisissez votre quartier dans la liste.|If location is denied, pick your neighborhood from the list.|
+question|RISQUE D'INONDATION DANS VOTRE QUARTIER ?|FLOOD RISK IN YOUR NEIGHBORHOOD?|
+geolocalise|Géolocalisé|Geolocated|
+rep_Faible|NON|NO|DÉEDÉET
+rep_Moyen|VIGILANCE|WATCH|
+rep_Elevé|OUI|YES|WAAW
+rep_?|?|?|?
+niv_alerte|NIVEAU D'ALERTE|ALERT LEVEL|
+n_Faible|Faible|Low|Tuuti
+n_Moyen|Modéré|Moderate|Diggu
+n_Elevé|Élevé|High|Rëy
+n_?|Inconnu|Unknown|Xamuñu
+c_Faible|Situation normale : restez informé et surveillez les prochaines mesures.|Normal situation: stay informed and watch the next measurements.|
+c_Moyen|Vigilance : surveillez la montée de l'eau et évitez les zones basses.|Stay alert: watch the water level and avoid low-lying areas.|
+c_Elevé|Alerte élevée : surélevez vos biens, évitez les zones inondées, mettez-vous en hauteur et appelez le 18 ou le 1818.|High alert: raise your belongings, avoid flooded areas, move to higher ground and call 18 or 1818.|
+c_?|Données insuffisantes pour évaluer le risque.|Not enough data to assess the risk.|
+k_eau|NIVEAU D'EAU|WATER LEVEL|
+k_eau_s|Seuil d'alerte : {s} cm|Alert threshold: {s} cm|
+k_pluie|PLUIE (24 H)|RAINFALL (24 H)|
+p_crit|Seuil critique dépassé|Critical threshold exceeded|
+p_soutenue|Pluie soutenue|Sustained rain|
+p_faible|Pluie faible|Light rain|
+k_seuil|REMPLISSAGE DU SEUIL|THRESHOLD FILLED|
+k_seuil_s|{p} % du seuil d'alerte|{p}% of the alert threshold|
+k_lieu|LOCALISATION|LOCATION|
+k_lieu_s|Position approximative|Approximate position|
+carte_t|Carte des quartiers surveillés|Map of monitored neighborhoods|
+carte_s|Cliquez sur un point pour changer de quartier|Click a dot to change neighborhood|
+nopt|Pas de mesure|No data|
+vue|Données affichées|Data shown|
+direct|Direct (API)|Live (API)|
+stats_t|Statistiques & analyse|Statistics & analysis|
+stats_s|Niveau d'eau par scénario et critères du verdict|Water level by scenario and verdict criteria|
+facteurs|CRITÈRES DU VERDICT|VERDICT CRITERIA|
+f_eau|Niveau d'eau|Water level|
+f_pluie|Pluviométrie (24 h)|Rainfall (24 h)|
+seuil|seuil|threshold|
+src_api|Mesure reçue par l'API|Measurement received by the API|
+src_ds|Dataset, scénario|Dataset, scenario|
+src_fb|Pas de mesure en direct : affichage du scénario « eau proche du seuil ».|No live data: showing the “water near threshold” scenario.|
+api_ko|API injoignable : affichage des données du dataset.|API unreachable: showing dataset data.|
+simule|SIMULÉ|SIMULATED|ÑU DEFAR
+reel|RÉEL|REAL|DËGG
+sc_direct|Direct|Live|
+sc_zone_calme|Zone calme|Calm zone|
+sc_eau_proche_seuil|Eau proche du seuil|Water near threshold|
+sc_pluie_moyenne|Pluie moyenne|Moderate rain|
+sc_pluie_extreme|Pluie extrême|Extreme rain|
+sc_seuil_depasse|Seuil dépassé|Threshold exceeded|
+ss_zone_calme|Calme|Calm|
+ss_eau_proche_seuil|Proche seuil|Near|
+ss_pluie_moyenne|Pluie moy.|Rain mid|
+ss_pluie_extreme|Pluie ext.|Rain ext.|
+ss_seuil_depasse|Dépassé|Over|
+signaler|Signaler|Report|Yëgle
+sig_t|Signaler une inondation|Report a flood|Yëgle mbënn
+sig_zone|Quartier concerné|Neighborhood|Gox bi
+sig_niv|Niveau d'eau observé|Observed water level|
+sig_com|Commentaire (optionnel)|Comment (optional)|
+sig_ph|Ex : carrefour principal impraticable…|E.g. main crossroads impassable…|
+sig_pub|Publier le signalement|Submit report|Bind yëgle bi
+sig_rec|Derniers signalements|Latest reports|
+o1|Flaque / chevilles (~10 cm)|Puddle / ankles (~10 cm)|
+o2|Mollets (~30 cm)|Calves (~30 cm)|
+o3|Genoux (~50 cm)|Knees (~50 cm)|
+o4|Taille ou plus (~100 cm)|Waist or more (~100 cm)|
+verif|VÉRIFIÉ|VERIFIED|
+nonverif|NON VÉRIFIÉ|UNVERIFIED|
+chat_t|Sunu · assistant SUNU ALERT|Sunu · SUNU ALERT assistant|
+chat_hello|Bonjour, je suis **Sunu**. Posez-moi vos questions sur le risque d'inondation, la pluie ou les consignes de sécurité.|Hello, I'm **Sunu**. Ask me about flood risk, rain or safety tips.|
+chat_ph|Posez une question à Sunu…|Ask Sunu a question…|
+ch1|Risque ici ?|Risk here?|
+ch2|Pluie ?|Rain?|
+ch3|Conseils|Advice|
+q1|Quel est le niveau de risque d'inondation à {z} ?|What is the flood risk level in {z}?|
+q2|Quelle est la pluie en 24 heures à {z} et que signifie-t-elle ?|How much rain in 24 hours in {z} and what does it mean?|
+q3|Quels conseils de sécurité donner aux habitants de {z} ?|What safety advice for residents of {z}?|
+alertes_t|Alertes & notifications|Alerts & notifications|Artu yi
+recent_a|Alertes récentes|Recent alerts|Artu yu mujj yi
+recent_n|Notifications|Notifications|Artu yi ñu jot
+rien|Rien à afficher pour le moment.|Nothing to show for now.|Amul dara leegi.
+danger|DANGER|DANGER|MUSIBA
+nonlue|NON LUE|UNREAD|JÀNGAGUL
+lue|LUE|READ|JÀNG NA
+tout_lu|✅ Tout marquer comme lu|✅ Mark all as read|✅ Def ko yépp ñu jàng ko
+gps_ok|Position trouvée : quartier le plus proche « {q} » ({d} km).|Position found: nearest neighborhood “{q}” ({d} km).|
+gps_loin|Aucun quartier surveillé près de vous : le plus proche est « {q} » ({d} km).|No monitored neighborhood near you: the closest is “{q}” ({d} km).|
+gps_denied|Autorisation GPS refusée : autorisez la localisation puis réessayez.|GPS permission denied: allow location and retry.|Ndigal GPS bi dafa tere : nangul ko te jéemaat.
+gps_unavailable|Position indisponible (GPS éteint ou pas de signal).|Position unavailable (GPS off or no signal).|Bérab bi amul (GPS dafa tëj walla amul signal).
+gps_timeout|Délai dépassé : position non obtenue à temps.|Timed out: position not obtained in time.|Waxtu bi jàll na : bérab bi amul.
+gps_insecure|Géolocalisation impossible : HTTPS ou localhost requis.|Geolocation unavailable: HTTPS or localhost required.|Géolocalisation mënul : soxla HTTPS walla localhost.
+theme|Changer de thème|Switch theme|
+"""
+T = {l: {} for l in ("fr", "en", "wo")}
+for _ligne in _TXT.strip().splitlines():
+    _k, *_v = _ligne.split("|")
+    _v = [x.strip() for x in _v] + [""] * 3
+    for _i, _l in enumerate(T):
+        T[_l][_k] = _v[_i] or _v[0]
+
+SCEN = ["zone_calme", "eau_proche_seuil", "pluie_moyenne", "pluie_extreme", "seuil_depasse"]
+COUL = {"Faible": "#10b981", "Moyen": "#f59e0b", "Elevé": "#e11d48", "?": "#94a3b8"}
+OBS = ["o1", "o2", "o3", "o4"]
+esc = lambda x: "—" if x is None else html.escape(str(x))
+dt = lambda ts: esc(str(ts)[:16].replace("T", " "))
+nombre = lambda x: ("—" if x is None else str(int(x)) if float(x).is_integer() else f"{float(x):.1f}")
+
+# ------------------------------------------------------------------ Données (dataset + API)
+
+
+@lru_cache(maxsize=1)
+def _dataset():
+    """(zones, mesures par zone et scénario) lus dans dataset.json."""
+    zones, par_zone = {}, {}
+    for i, m in enumerate(ez.charger_mesures(DATASET) if DATASET else []):
+        zones[m["zone_id"]] = {k: m.get(k) for k in ("zone_id", "quartier", "commune", "region", "latitude", "longitude")}
+        ancien = par_zone.setdefault(m["zone_id"], {}).get(m["scenario"])
+        if ancien is None or (str(m["timestamp"]), i) >= (str(ancien["timestamp"]), ancien["_i"]):
+            par_zone[m["zone_id"]][m["scenario"]] = dict(m, _i=i)
+    return zones, par_zone
+
+
+def zones_connues():
+    zones = dict(_dataset()[0])
+    if not zones:  # pas de dataset : on prend les zones déjà vues par l'API
+        for q in (appel_api("GET", "/zones")[0] or {}).get("zones", []):
+            zones[q["zone_id"]] = {k: q.get(k) for k in ("zone_id", "quartier", "commune", "region", "latitude", "longitude")}
+    return zones
+
+
+nom_zone = lambda z: f"{z['quartier'] or z['zone_id']} · {z['commune']}"
+CHOIX_ZONES = sorted(((nom_zone(z), zid) for zid, z in zones_connues().items()), key=lambda c: c[0].lower())
+
+
+def zone_par_defaut():
+    for nom in ("DAKAR_PIKINE", "GUINAW"):  # quartier de démonstration s'il existe
+        for _, zid in CHOIX_ZONES:
+            if nom in zid:
+                return zid
+    return CHOIX_ZONES[0][1] if CHOIX_ZONES else None
+
+
+def mesure_zone(zid, sc):
+    """(mesure, source, note) : « direct » = dernière mesure reçue par l'API ; sinon un scénario du dataset."""
+    if sc == "direct":
+        d, err = appel_api("GET", f"/agent-input/{zid}")
+        ms = (d or {}).get("measurements") or []
+        if ms:
+            return max(ms, key=lambda m: str(m["timestamp"])), "api", None
+        sc, note = "eau_proche_seuil", ("api_ko" if err else "src_fb")
     else:
-        if not d.get('id'): raise HTTPException(400, 'Identifiant manquant')
-        ids = [d['id']]
-    for nid in ids:
-        result = marquer_notification_lue(nid)
-        if result.startswith('Erreur'): raise HTTPException(502, result)
-    return {'ok':True}
-if __name__=='__main__':
-    demarrer_api()
-    uvicorn.run(app,host='127.0.0.1',port=7860)
+        note = None
+    return _dataset()[1].get(zid, {}).get(sc), "dataset:" + sc, note
+
+
+def niveaux_carte(sc):
+    """{zone_id: niveau} pour tous les quartiers, pour la carte."""
+    zones, par_zone = _dataset()
+    if sc == "direct":
+        out = {}
+        for q in (appel_api("GET", "/zones")[0] or {}).get("zones", []):
+            if q.get("alerte_level_cm") and q.get("latest_water_level_cm") is not None:
+                out[q["zone_id"]] = niveau(q["latest_water_level_cm"], q["alerte_level_cm"], q.get("precipitation_mm"))[0]
+        return out
+    return {zid: niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])[0] for zid in zones if (m := par_zone.get(zid, {}).get(sc))}
+
+
+def zone_proche(lat, lon):
+    """Quartier surveillé le plus proche d'un point GPS (formule de haversine) → (zone_id, km)."""
+    def km(z):
+        p1, p2 = math.radians(lat), math.radians(z["latitude"])
+        a = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(z["longitude"] - lon) / 2) ** 2
+        return 12742 * math.asin(math.sqrt(a))
+    zs = [z for z in zones_connues().values() if z.get("latitude") is not None]
+    z = min(zs, key=km, default=None)
+    return (z["zone_id"], round(km(z), 1)) if z else (None, None)
+
+
+# ------------------------------------------------------------------ Dessins SVG
+def pt_xy(z):
+    """Quartiers d'une même commune : léger décalage pour qu'ils ne se superposent pas."""
+    h = zlib.crc32(z["zone_id"].encode()) % 10007
+    return z["latitude"] + ((h % 100) - 50) * 3e-3, z["longitude"] + (((h // 100) % 100) - 50) * 3e-3
+
+
+def carte_svg(niv, sel, t):
+    zs = [z for z in zones_connues().values() if z.get("latitude") is not None]
+    if not zs:
+        return f"<p class=muted>{t['nopt']}</p>"
+    pts = {z["zone_id"]: pt_xy(z) for z in zs}
+    la, lo = [p[0] for p in pts.values()], [p[1] for p in pts.values()]
+    la0, la1, lo0, lo1 = min(la) - .35, max(la) + .35, min(lo) - .35, max(lo) + .35
+    k = math.cos(math.radians((la0 + la1) / 2))
+    W, H = 640, max(260, min(430, round(640 * (la1 - la0) / ((lo1 - lo0) * k))))
+    X, Y = (lambda v: (v - lo0) / (lo1 - lo0) * W), (lambda v: H - (v - la0) / (la1 - la0) * H)
+    g = "".join(f"<line x1='{X(v):.0f}' y1='0' x2='{X(v):.0f}' y2='{H}'/>" for v in range(math.ceil(lo0), int(lo1) + 1))
+    g += "".join(f"<line x1='0' y1='{Y(v):.0f}' x2='{W}' y2='{Y(v):.0f}'/>" for v in range(math.ceil(la0), int(la1) + 1))
+    reg = {}
+    for z in zs:
+        reg.setdefault(z["region"], []).append(pts[z["zone_id"]])
+    noms = "".join(f"<text class=rg x='{X(sum(p[1] for p in v) / len(v)):.0f}' y='{Y(sum(p[0] for p in v) / len(v)) - 16:.0f}'>{esc(r).upper()}</text>" for r, v in reg.items())
+    glow, dots = [], []
+    for z in sorted(zs, key=lambda z: z["zone_id"] == sel):
+        zid, n = z["zone_id"], niv.get(z["zone_id"], "?")
+        x, y, c = X(pts[zid][1]), Y(pts[zid][0]), COUL[n]
+        s = zid == sel
+        glow.append(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{26 if s else 17}' fill='{c}' opacity='{.28 if s else .16}'/>")
+        ring = f"<circle class=ring cx='{x:.1f}' cy='{y:.1f}' r='11' style='stroke:{c}'/>" if s else ""
+        dots.append(f"<g class=pt onclick=\"sunuPick('{esc(zid)}')\"><title>{esc(nom_zone(z))} · {t['n_' + n]}</title>{ring}"
+                    f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{6.5 if s else 4.5}' fill='{c}'/>"
+                    + (f"<text class=sel x='{min(max(x, 70), W - 70):.1f}' y='{y - 17:.1f}'>{esc(z['quartier'])}</text>" if s else "") + "</g>")
+    return (f"<svg class=map viewBox='0 0 {W} {H}' role=img><rect width='{W}' height='{H}' class=sea />"
+            f"<g class=grid>{g}</g><text class=ocean transform='translate(16 {H - 14}) rotate(-90)' >OCÉAN ATLANTIQUE</text>{noms}{''.join(glow)}{''.join(dots)}</svg>")
+
+
+def courbe_svg(zid, seuil, sc_actuel, t):
+    ms = _dataset()[1].get(zid, {})
+    serie = [(s, ms[s]["water_level_cm"]) for s in SCEN if s in ms]
+    if not serie or not seuil:
+        return f"<p class=muted>{t['nopt']}</p>"
+    W, H, L, R, Tp, B = 560, 200, 34, 16, 18, 34
+    top = max(max(v for _, v in serie), seuil) * 1.18
+    X, Y = (lambda i: L + i * (W - L - R) / max(1, len(serie) - 1)), (lambda v: Tp + (1 - v / top) * (H - Tp - B))
+    pts = [(X(i), Y(v)) for i, (_, v) in enumerate(serie)]
+    ligne = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    aire = f"{L},{H - B} {ligne} {pts[-1][0]:.1f},{H - B}"
+    cercles = "".join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='{6 if s == sc_actuel else 4}' class='{'cur' if s == sc_actuel else 'dot'}'><title>{t['sc_' + s]} : {nombre(v)} cm</title></circle>" for (x, y), (s, v) in zip(pts, serie))
+    vals = "".join(f"<text class=val x='{x:.1f}' y='{y - 11:.1f}'>{nombre(v)}</text>" for (x, y), (_, v) in zip(pts, serie))
+    lab = "".join(f"<text class=ax x='{X(i):.1f}' y='{H - 12}'>{t['ss_' + s]}</text>" for i, (s, _) in enumerate(serie))
+    return (f"<svg class=chart viewBox='0 0 {W} {H}'><defs><linearGradient id=ga x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color='#e11d48' stop-opacity=.25 />"
+            f"<stop offset=1 stop-color='#e11d48' stop-opacity=0 /></linearGradient></defs>"
+            f"<line class=thr x1='{L}' x2='{W - R}' y1='{Y(seuil):.1f}' y2='{Y(seuil):.1f}'/><text class=thrt x='{L + 4}' y='{Y(seuil) - 6:.1f}'>{t['seuil']} {nombre(seuil)} cm</text>"
+            f"<polygon points='{aire}' fill='url(#ga)'/><polyline points='{ligne}' class=line />{cercles}{vals}{lab}</svg>")
+
+
+def anneau(pct, couleur):
+    c = 2 * math.pi * 26
+    return (f"<svg class=ring2 viewBox='0 0 64 64'><circle cx=32 cy=32 r=26 class=rb /><circle cx=32 cy=32 r=26 class=rf style='stroke:{couleur};"
+            f"stroke-dasharray:{c * min(pct, 100) / 100:.1f} {c:.1f}' transform='rotate(-90 32 32)'/><text x=32 y=36 text-anchor=middle class=rt>{pct}%</text></svg>")
+
+
+ICONES = {"Elevé": "<path d='M12 3 2.5 20h19L12 3Zm0 6v5m0 3v.5' />", "Moyen": "<path d='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z' />",
+          "Faible": "<path d='m4 12.5 5 5L20 6.5' />", "?": "<path d='M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7m0 3v.5' />"}
+icone = lambda n: f"<svg viewBox='0 0 24 24' class=ico>{ICONES[n]}</svg>"
+
+
+# ------------------------------------------------------------------ Rendu HTML du tableau de bord
+def tableau(zid, sc, geo, l):
+    """Renvoie (verdict, cartes chiffrées, carte, statistiques) pour le quartier choisi."""
+    t, z = T[l], zones_connues().get(zid)
+    if not z:
+        return ("<div class=verdict><p class=muted>—</p></div>", "", "", "")
+    m, src, note = mesure_zone(zid, sc)
+    eau, seuil, pluie = (m or {}).get("water_level_cm"), (m or {}).get("alerte_level_cm"), (m or {}).get("precipitation_mm")
+    niv, just = niveau(eau, seuil, pluie) if m else ("?", "")
+    c = COUL[niv]
+    pct = round(100 * float(eau) / float(seuil)) if m and seuil else 0
+    pluie_pct = round(100 * float(pluie or 0) / 80)
+    indice = max(pct, pluie_pct)  # même logique que assess_risk : le pire des deux critères décide
+    bandeau = f"<div class=note>{t[note]}</div>" if note else ""
+    source = (t["src_api"] if src == "api" else f"{t['src_ds']} « {t['sc_' + src.split(':')[1]]} »") if m else ""
+    badge = (f"<span class='b {'real' if m.get('source') == 'real' else ''}'>{t['reel'] if m.get('source') == 'real' else t['simule']}</span>") if m else ""
+    meta = f"<div class=meta>🕒 {dt(m['timestamp'])} · {source} · {badge}</div>" if m else ""
+    etiquette = f" <span class=geo>{t['geolocalise']}</span>" if geo == zid else ""
+    verdict = (f"{bandeau}<div class=verdict style='--lv:{c}'><div class=vico>{icone(niv)}</div><div class=vtxt><small>{t['question']}{etiquette}</small>"
+               f"<h2><b>{t['rep_' + niv]}</b> • {esc(z['quartier'])} – {esc(z['commune'])}</h2><p>{t['c_' + niv]}</p></div>"
+               f"<div class=vniv><small>{t['niv_alerte']}</small><b>{t['n_' + niv]}</b></div><div class=vpct title='max(eau / seuil, pluie / 80 mm)'>{indice}%</div></div>{meta}")
+    pl_txt = t["p_crit"] if (pluie or 0) >= 80 else t["p_soutenue"] if (pluie or 0) >= 50 else t["p_faible"]
+    kpis = (f"<div class=kpis style='--lv:{c}'>"
+            f"<div class=kpi><div class=kh><small>{t['k_eau']}</small><i class=dot></i></div><b>{nombre(eau)}<em>cm</em></b><span>{t['k_eau_s'].format(s=nombre(seuil))}</span></div>"
+            f"<div class=kpi><div class=kh><small>{t['k_pluie']}</small><span class=kic>🌧</span></div><b>{nombre(pluie)}<em>mm</em></b><span>{pl_txt}</span></div>"
+            f"<div class='kpi kring'><div><div class=kh><small>{t['k_seuil']}</small></div><b>{pct}%</b><span>{t['k_seuil_s'].format(p=pct)}</span></div>{anneau(pct, c)}</div>"
+            f"<div class=kpi><div class=kh><small>{t['k_lieu']}</small><span class=kic>📍</span></div><b class=small>{esc(z['commune'])}</b>"
+            f"<span>{esc(z['region'])} · {t['k_lieu_s']}</span></div></div>")
+    leg = "".join(f"<span style='--c:{COUL[k]}'>{t['n_' + k]}</span>" for k in ("Elevé", "Moyen", "Faible")) + f"<span style='--c:{COUL['?']}'>{t['nopt']}</span>"
+    carte = (f"<div class=ch><div><h3>{t['carte_t']}</h3><p class=muted>{t['carte_s']}</p></div><div class=legend>{leg}</div></div>"
+             f"{carte_svg(niveaux_carte(sc), zid, t)}")
+    barre = lambda lab, v, txt, col: (f"<div class=fac><div><span>{lab}</span><b>{txt}</b></div><div class=bar><i style='width:{min(100, v)}%;background:{col}'></i></div></div>")
+    ce = "#0ea5e9" if pct < 75 else "#f59e0b" if pct < 100 else "#e11d48"
+    cp = "#10b981" if (pluie or 0) < 50 else "#f59e0b" if (pluie or 0) < 80 else "#e11d48"
+    stats = (f"<div class=ch><div><h3>{t['stats_t']}</h3><p class=muted>{t['stats_s']}</p></div></div>"
+             f"{courbe_svg(zid, seuil, src.split(':')[1] if ':' in src else None, t)}"
+             f"<div class=ft>{t['facteurs']}</div>{barre(t['f_eau'], pct, f'{pct}% · {nombre(eau)} / {nombre(seuil)} cm', ce)}"
+             f"{barre(t['f_pluie'], pluie_pct, f'{nombre(pluie)} / 80 mm', cp)}<p class=just>{esc(just)}</p>")
+    return verdict, kpis, carte, stats
+
+
+# ------------------------------------------------------------------ Alertes, notifications, signalements
+badge_src = lambda x, t: f"<span class='b {'real' if x.get('source') == 'real' else ''}'>{t['reel'] if x.get('source') == 'real' else t['simule']}</span>"
+card = lambda c, tag, titre, sous="", corps="", pied="", cl="": (
+    f"<div class='card {cl}' style='--c:{c}'><span class=tag>{tag}</span><b>{esc(titre)}</b> <small>{sous}</small>{corps}<small>{pied}</small></div>")
+
+
+def liste(items, t, notif=False):
+    out = []
+    for x in items:
+        e, s = x.get("water_level_cm"), x.get("alerte_level_cm")
+        corps = (f"<p>{esc(x['message'])}</p>" if notif else
+                 f"<div class=bar><i style='width:{min(100, round(100 * e / s)) if e is not None and s else 0}%;background:#e11d48'></i></div><p>💧 {nombre(e)} cm / {t['seuil']} {nombre(s)} cm</p>")
+        tag, c = (t["lue" if x["read"] else "nonlue"], "#94a3b8" if x["read"] else "#e11d48") if notif else (t["danger"], "#e11d48")
+        out.append(card(c, tag, x["quartier"] or x["zone_id"], f"{esc(x.get('commune'))} · {esc(x.get('region'))}", corps,
+                        f"{dt(x['timestamp'])} · {badge_src(x, t)}", "lue" if notif and x["read"] else ""))
+    return "".join(out) or card("#0ea5e9", "—", t["rien"])
+
+
+def liste_sig(zid, l):
+    t = T[l]
+    rs, err = signalements(zid) if zid else ([], None)
+    ok = lambda r: r["verification_status"] == "verified"
+    corps = "".join(card("#10b981" if ok(r) else "#f59e0b", t["verif" if ok(r) else "nonverif"], "", "", f"<p>{esc(r['description'])}</p>", f"{dt(r['timestamp'])} · {badge_src(r, t)}") for r in rs[:3])
+    return f"<div class=ft>{t['sig_rec']}</div>{corps}" if corps else ""
+
+
+def alertes_html(l):
+    """(contenu de la fenêtre « Alertes & notifications », nombre non lues, étiquette de la cloche)."""
+    t = T[l]
+    (a, e1), (n, e2) = appel_api("GET", "/alerts"), appel_api("GET", "/notifications")
+    da, notifs = dernieres((a or {}).get("alerts", [])), ((n or {}).get("notifications", []))[::-1]
+    avert = f"<div class=note>{esc(e1 or e2)}</div>" if e1 or e2 else ""
+    corps = (avert + f"<div class=ft>{t['recent_a']}</div>" + liste(da[:6], t) + f"<div class=ft>{t['recent_n']}</div>" + liste(notifs[:8], t, True))
+    nl = (n or {}).get("unread") or 0
+    return corps, (n or {}).get("unread"), f"🔔 {nl}" if nl else "🔔"
+
+
+def maj_tout(zid, sc, geo, l):
+    synchroniser()  # renvoie à l'API les signalements sauvegardés qu'elle aurait perdus
+    v, k, c, s = tableau(zid, sc, geo, l)
+    corps, nl, cloche = alertes_html(l)
+    return v, k, c, s, corps, cloche, nl
+
+
+# ------------------------------------------------------------------ Actions
+def localiser(lat, lon, statut, l):
+    t = T[l]
+    if not statut:
+        return gr.update(), gr.update()
+    if statut != "ok" or lat is None or lon is None:
+        gr.Warning(t.get("gps_" + statut, t["gps_unavailable"]))
+        return gr.update(), gr.update()
+    zid, d = zone_proche(float(lat), float(lon))
+    if not zid:
+        gr.Warning(t["gps_unavailable"])
+        return gr.update(), gr.update()
+    (gr.Info if d <= 60 else gr.Warning)(t["gps_ok" if d <= 60 else "gps_loin"].format(q=zones_connues()[zid]["quartier"], d=d))
+    return gr.update(value=zid), zid
+
+
+def choisir_carte(zid):
+    """Clic sur un point de la carte : on change de quartier, puis on vide la case pour permettre un nouveau clic au même endroit."""
+    return (gr.update(value=zid), gr.update(value="")) if zid in zones_connues() else (gr.update(), gr.update())
+
+
+def signaler(zid, observe, commentaire, l):
+    t = T[l]
+    niv = t.get(observe, observe) if observe else ""
+    msg = enregistrer_signalement(zid, f"Niveau d'eau observé : {niv}. {commentaire or ''}".strip()) if zid else "Erreur : choisissez un quartier."
+    (gr.Warning if msg.startswith("Erreur") else gr.Info)(msg)
+    return ("" if not msg.startswith("Erreur") else commentaire), liste_sig(zid, l)
+
+
+def texte(c):
+    return c if isinstance(c, str) else " ".join(map(texte, c)) if isinstance(c, list) else c.get("text", "") if isinstance(c, dict) else str(c)
+
+
+def envoyer(message, hist, zid, l):
+    message, hist = texte(message).strip(), hist or []
+    if not message:
+        return hist, ""
+    z = zones_connues().get(zid, {})
+    passe = [{"role": m["role"], "content": texte(m["content"]).split("\n\n_🔧")[0]} for m in hist if m.get("role") in ("user", "assistant")]
+    ctx = f"\n[Quartier affiché dans l'interface : {z.get('quartier')} ({z.get('commune')}), zone_id {zid}]" if z else ""
+    rep, utilises = repondre(message + ctx, passe, langue=l)
+    rep += f"\n\n_🔧 {', '.join(dict.fromkeys(utilises))}_" if utilises else ""
+    return hist + [{"role": "user", "content": message}, {"role": "assistant", "content": rep}], ""
+
+
+def suggestion(i, hist, zid, l):
+    z = zones_connues().get(zid, {})
+    return envoyer(T[l][f"q{i}"].format(z=z.get("quartier", "")), hist, zid, l)
+
+
+def marquer_tout():
+    for x in (appel_api("GET", "/notifications")[0] or {}).get("notifications", []):
+        if not x["read"]:
+            marquer_notification_lue(x["notification_id"])
+
+
+# ------------------------------------------------------------------ JavaScript navigateur
+GPS_JS = """() => new Promise(r => {
+  if (!window.isSecureContext || !navigator.geolocation) return r([null, null, 'insecure']);
+  navigator.geolocation.getCurrentPosition(p => r([p.coords.latitude, p.coords.longitude, 'ok']),
+    e => r([null, null, ['', 'denied', 'unavailable', 'timeout'][e.code] || 'unavailable']), {enableHighAccuracy: true, timeout: 10000, maximumAge: 0});
+})"""
+fermer = lambda i: f"() => {{ document.querySelector('#{i}').classList.remove('open'); }}"
+ouvrir = lambda i: f"() => {{ document.querySelector('#{i}').classList.add('open'); }}"
+BASCULE_CHAT = "() => { document.querySelector('#chatpanel').classList.toggle('open'); }"
+THEME_JS = "() => { const d = document.body.classList.toggle('dark'); document.documentElement.classList.toggle('dark', d); try { localStorage.setItem('sunu_theme', d ? 'dark' : 'light'); } catch (e) {} }"
+SAVE_LANG_JS = "(l) => { try { localStorage.setItem('sunu_lang', l); } catch (e) {} }"
+LOAD_JS = """() => {
+  let l = 'fr';
+  try { l = localStorage.getItem('sunu_lang') || 'fr'; const d = localStorage.getItem('sunu_theme') === 'dark'; document.body.classList.toggle('dark', d); document.documentElement.classList.toggle('dark', d); } catch (e) {}
+  if (!window._sunuInit) {
+    window._sunuInit = true;
+    window.sunuPick = (id) => {
+      const el = document.querySelector('#pick textarea, #pick input'); if (!el) return;
+      const proto = el.tagName == 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, id); el.dispatchEvent(new Event('input', {bubbles: true}));
+    };
+    document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('overlay')) e.target.classList.remove('open'); });
+  }
+  return l;
+}"""
+ALERT_JS = """(n) => {
+  const prev = window._sunuN; if (n == null) return; window._sunuN = n; if (prev === undefined || n <= prev) return;
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = '🔔 +' + (n - prev); document.body.appendChild(d); setTimeout(() => d.remove(), 5000);
+}"""
+
+# ------------------------------------------------------------------ Style
+CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+:root,.gradio-container{--bg1:#e8f0f8;--bg2:#f5f8fc;--card:#fff;--card2:#f4f8fb;--ink:#0f172a;--mut:#64748b;--line:#e3eaf2;--acc:#0b7bb0;--acc2:#38bdf8;--accs:#e0f2fb;--field:#f3f7fa;--sh:0 8px 30px rgba(15,23,42,.07);--over:rgba(15,23,42,.42);--bubble:#eef4f8;--lvs:.10}
+.dark,.dark .gradio-container,.gradio-container.dark{--bg1:#070d1a;--bg2:#0b1426;--card:#0e182e;--card2:#12203b;--ink:#e6edf7;--mut:#94a3b8;--line:#1e2c4d;--acc:#22d3ee;--acc2:#38bdf8;--accs:#0e3a52;--field:#0a1224;--sh:0 8px 30px rgba(0,0,0,.35);--over:rgba(2,6,16,.62);--bubble:#13203d;--lvs:.16}
+:root,.dark,body,.gradio-container,.gradio-container.dark{
+  --body-background-fill:var(--bg1);--background-fill-primary:var(--card);--background-fill-secondary:var(--card2);--block-background-fill:transparent;--panel-background-fill:transparent;
+  --block-border-color:transparent;--block-border-width:0px;--border-color-primary:var(--line);--border-color-accent:var(--acc);--block-shadow:none;--block-label-background-fill:transparent;
+  --body-text-color:var(--ink);--body-text-color-subdued:var(--mut);--block-label-text-color:var(--mut);--block-title-text-color:var(--mut);--color-accent:var(--acc);--link-text-color:var(--acc);
+  --input-background-fill:var(--field);--input-background-fill-focus:var(--field);--input-border-color:var(--line);--input-border-color-focus:var(--acc);--input-shadow-focus:0 0 0 3px #38bdf833;--input-border-width:1px;
+  --checkbox-label-background-fill:transparent;--button-large-radius:14px;--button-medium-radius:14px;--button-small-radius:99px;--input-radius:14px;--radius-lg:14px;--shadow-drop:none;
+  --button-primary-background-fill:var(--acc);--button-primary-background-fill-hover:var(--acc2);--button-primary-text-color:#fff;--button-primary-border-color:transparent;
+  --button-secondary-background-fill:var(--card);--button-secondary-background-fill-hover:var(--accs);--button-secondary-text-color:var(--ink);--button-secondary-border-color:var(--line);
+  --neutral-50:#f8fafc;--neutral-100:#f1f5f9;--neutral-200:#e2e8f0;--neutral-300:#cbd5e1;--neutral-400:#94a3b8;--neutral-500:#64748b;--neutral-600:#475569;
+  --primary-300:#7dd3fc;--primary-400:#38bdf8;--primary-500:#0ea5e9;--primary-600:#0b7bb0;--primary-700:#0369a1}
+html,body{background:var(--bg1) linear-gradient(160deg,var(--bg1),var(--bg2)) fixed!important;min-height:100vh}.gradio-container,.app,.main,.wrap,gradio-app{background:transparent!important;color:var(--ink)!important}.app,.main{padding:0!important}
+.gradio-container{font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif!important;max-width:1280px!important;margin:auto!important;padding:16px 18px 110px!important}
+footer,.cache{display:none!important}.gradio-container .block{border:0!important;box-shadow:none!important}
+*{scrollbar-width:thin}.muted{color:var(--mut);margin:2px 0 0;font-size:.82rem}
+/* ----- Barre du haut ----- */
+.topbar{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:26px!important;box-shadow:var(--sh);padding:14px 20px!important;gap:12px!important;align-items:center!important;flex-wrap:wrap!important;margin-bottom:16px}
+.topbar>*{flex:0 0 auto!important;min-width:0!important;width:auto!important}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-right:6px}.brand h1{margin:0!important;font-size:1.65rem!important;font-weight:800!important;letter-spacing:-.3px;color:var(--ink)!important;border:0!important}.brand h1 span{color:var(--acc)!important;background:none!important;border:0!important;padding:0!important;font-size:inherit!important}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:99px;font-size:.76rem;font-weight:700;color:var(--acc);background:var(--accs);border:1px solid #38bdf844}.pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc2)}
+.zone{min-width:250px!important}.zone .wrap,.zone input{border-radius:14px!important;font-weight:600!important}
+.zone input{background:var(--field)!important;color:var(--ink)!important}
+.seg .wrap{display:flex!important;gap:2px!important;flex-wrap:nowrap!important;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg label{border:0!important;background:transparent!important;border-radius:10px!important;padding:7px 13px!important;font-weight:700;font-size:.8rem;color:var(--mut)!important;cursor:pointer;box-shadow:none!important;transition:.2s}
+.seg label.selected{background:var(--card)!important;color:var(--acc)!important;box-shadow:0 2px 8px rgba(15,23,42,.12)!important}.seg input{display:none!important}
+.seg label span{margin:0!important}
+.btn-sig,.btn-sig button{background:#fff1f2!important;color:#e11d48!important;border:1px solid #fecdd3!important;font-weight:700!important;border-radius:14px!important}
+.dark .btn-sig,.dark .btn-sig button{background:#3b1220!important;border-color:#7f1d3a!important;color:#fda4af!important}
+.ibtn,.ibtn button{width:46px!important;min-width:46px!important;height:46px;padding:0!important;border-radius:14px!important;background:var(--accs)!important;border:1px solid #38bdf833!important;color:var(--acc)!important;font-size:1.1rem}
+.themebtn,.themebtn button{background:var(--card2)!important;color:var(--mut)!important;font-size:0!important}.themebtn:before,.themebtn button:before{content:'🌙';font-size:1.15rem}.dark .themebtn:before,.dark .themebtn button:before{content:'☀️'}
+/* ----- Verdict ----- */
+.verdict{position:relative;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:22px 26px;border-radius:26px;border:1px solid color-mix(in srgb,var(--lv) 45%,transparent);
+  background:repeating-linear-gradient(-22deg,color-mix(in srgb,var(--lv) calc(var(--lvs)*100%),transparent) 0 14px,transparent 14px 34px),var(--card);box-shadow:var(--sh);animation:in .5s}
+.vico{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:color-mix(in srgb,var(--lv) 16%,var(--card));color:var(--lv)}
+.ico{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vtxt{flex:1;min-width:230px}.vtxt small{font-size:.72rem;font-weight:700;letter-spacing:.8px;color:var(--mut)}.vtxt h2{margin:3px 0 4px!important;font-size:1.85rem!important;font-weight:800!important;color:var(--ink)!important;line-height:1.15!important;border:0!important}.vtxt h2 b{color:var(--lv)!important;margin-right:4px}
+.vtxt p{margin:0;color:var(--mut);font-size:.95rem;max-width:760px}.geo{margin-left:6px;padding:2px 10px;border-radius:99px;background:var(--accs);color:var(--acc);font-size:.7rem;letter-spacing:0}
+.vniv{text-align:right}.vniv small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.8px;color:var(--mut)}.vniv b{font-size:1.25rem;color:var(--lv)}
+.vpct{padding:12px 20px;border-radius:18px;background:var(--lv);color:#fff;font-size:1.9rem;font-weight:800;box-shadow:0 10px 24px color-mix(in srgb,var(--lv) 40%,transparent)}
+.meta{margin:8px 6px 0;font-size:.78rem;color:var(--mut)}.note{margin:0 0 10px;padding:9px 14px;border-radius:14px;background:#fef3c7;color:#92400e;font-size:.84rem;font-weight:600}.dark .note{background:#3a2a0a;color:#fcd34d}
+.b{padding:1px 9px;border-radius:99px;font-size:.66rem;font-weight:700;border:1px solid #f59e0b;color:#d97706}.b.real{border-color:#10b981;color:#059669}
+/* ----- Cartes chiffrées ----- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;box-shadow:var(--sh);transition:.25s;animation:in .5s}.kpi:hover{transform:translateY(-3px)}
+.kh{display:flex;justify-content:space-between;align-items:center}.kh small{font-size:.7rem;font-weight:700;letter-spacing:.8px;color:var(--mut)}.kh .dot{width:9px;height:9px;border-radius:50%;background:var(--lv)}.kic{color:var(--acc)}
+.kpi b{display:block;margin:8px 0 2px;font-size:2.15rem;font-weight:800;color:var(--ink);line-height:1.1}.kpi b em{font-style:normal;font-size:1rem;color:var(--acc);margin-left:6px;font-weight:700}.kpi b.small{font-size:1.5rem;margin-top:12px}
+.kpi>span,.kring span{font-size:.82rem;color:var(--mut)}.kring{display:flex;align-items:center;justify-content:space-between;gap:8px}.kring b{font-size:2.15rem}
+.ring2{width:74px;height:74px}.ring2 .rb{fill:none;stroke:var(--line);stroke-width:7}.ring2 .rf{fill:none;stroke-width:7;stroke-linecap:round}.ring2 .rt{font-size:15px;font-weight:800;fill:var(--ink)}
+/* ----- Carte et statistiques ----- */
+.panelc{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:26px!important;box-shadow:var(--sh);padding:20px 22px!important}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}.ch h3{margin:0!important;font-size:1.1rem!important;font-weight:800!important;color:var(--ink)!important}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.76rem;font-weight:600;color:var(--mut)}.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.map{width:100%;height:auto;border-radius:18px;display:block}.map .sea{fill:var(--card2)}.map .grid line{stroke:var(--line);stroke-width:1}
+.map .rg{font-size:9px;font-weight:700;letter-spacing:1.2px;fill:var(--mut);opacity:.75;text-anchor:middle}.map .ocean{font-size:9px;letter-spacing:3px;fill:var(--mut);opacity:.6;font-weight:700}
+.map .pt{cursor:pointer}.map .pt circle:not(.ring){transition:r .15s}.map .pt:hover circle:not(.ring){r:7}.map .ring{fill:none;stroke-width:2.5;animation:pl 1.8s infinite}.map .sel{font-size:12px;font-weight:800;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--card);stroke-width:4px}
+@keyframes pl{0%{opacity:1;r:9}100%{opacity:0;r:24}}
+.pills{margin-top:12px}.pills .wrap{display:flex!important;flex-wrap:wrap!important;gap:4px!important;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:4px}
+.pills label{flex:1 1 auto;justify-content:center;border:0!important;background:transparent!important;border-radius:12px!important;padding:8px 10px!important;font-weight:700;font-size:.76rem;color:var(--mut)!important;cursor:pointer;box-shadow:none!important;transition:.2s}
+.pills label.selected{background:var(--acc)!important;color:#fff!important;box-shadow:0 6px 16px #0b7bb044!important}.pills input{display:none!important}.pills label span{margin:0!important}
+.pills>label>span,.pills .block-title,.seg .block-title{display:none!important}
+.chart{width:100%;height:auto;display:block;margin:6px 0}.chart .line{fill:none;stroke:#e11d48;stroke-width:2.5;stroke-linejoin:round}.chart .thr{stroke:var(--mut);stroke-dasharray:5 5;opacity:.7}
+.chart .thrt{font-size:10px;fill:var(--mut);text-anchor:start;font-weight:600}.chart .dot{fill:var(--card);stroke:#e11d48;stroke-width:2}.chart .cur{fill:#e11d48;stroke:var(--card);stroke-width:3}
+.chart .val{font-size:10.5px;font-weight:700;fill:var(--ink);text-anchor:middle}.chart .ax{font-size:10px;fill:var(--mut);text-anchor:middle;font-weight:600}
+.ft{margin:14px 0 8px;font-size:.7rem;font-weight:800;letter-spacing:.9px;color:var(--mut)}
+.fac>div:first-child{display:flex;justify-content:space-between;font-size:.86rem;font-weight:600;margin-top:10px}.fac b{color:var(--ink)}
+.bar{height:8px;border-radius:9px;background:var(--card2);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:9px;transition:width .6s}.just{margin:14px 0 0;font-size:.82rem;color:var(--mut);line-height:1.5}
+/* ----- En-têtes de fenêtres ----- */
+.hdr{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}.hdr>*{min-width:0!important;flex:0 0 auto!important;width:auto!important}.hdr>.grow{flex:1 1 auto!important}
+.x{flex:0 0 38px!important}
+.chatpanel button[aria-label^=Copy],.chatpanel .message-buttons{display:none!important}
+.mcard .form,.mcard .block{background:transparent!important;border:0!important}
+.topbar>*{max-width:100%}
+/* ----- Fenêtres (accueil, signalement, alertes) ----- */
+.overlay{position:fixed!important;inset:0!important;z-index:1000;display:none!important;align-items:center!important;justify-content:center!important;background:var(--over)!important;backdrop-filter:blur(7px);border:0!important;padding:16px!important}
+.overlay.open{display:flex!important;animation:fade .2s}
+.mcard{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:28px!important;box-shadow:0 30px 80px rgba(0,0,0,.28);padding:26px 28px!important;width:min(460px,94vw)!important;flex:0 0 auto!important;max-height:90vh;overflow:auto;gap:12px!important}
+.mcard.large{width:min(620px,94vw)!important}.accueil{text-align:center;align-items:stretch}.accueil h2{margin:10px 0 6px!important;font-size:2.2rem!important;font-weight:800!important;color:var(--ink)!important;border:0!important}.accueil h2 span{color:var(--acc)!important}
+.accueil p{color:var(--mut);margin:0 0 6px;line-height:1.55}.accueil .small{font-size:.78rem;opacity:.85}
+.bigbtn,.bigbtn button{min-height:54px!important;font-size:1.05rem!important;font-weight:800!important;border-radius:16px!important;background:var(--acc)!important;color:#fff!important;border:0!important;box-shadow:0 12px 28px color-mix(in srgb,var(--acc) 35%,transparent)!important}
+.ghost,.ghost button{background:transparent!important;color:var(--ink)!important;border:0!important;font-weight:700!important;box-shadow:none!important}
+.red,.red button{background:#e11d48!important;color:#fff!important;border:0!important;font-weight:800!important;min-height:50px!important;border-radius:16px!important;box-shadow:0 12px 26px #e11d4840!important}
+.mtitle{display:flex;justify-content:space-between;align-items:center}.mtitle h3{margin:0!important;font-size:1.3rem!important;font-weight:800!important;color:var(--ink)!important}
+.x,.x button{width:38px!important;min-width:38px!important;height:38px;padding:0!important;border-radius:12px!important;background:var(--card2)!important;color:var(--mut)!important;border:0!important;font-size:1rem}
+.mcard label span,.mcard .block-title{color:var(--mut)!important;font-weight:700!important;font-size:.82rem!important}
+.mcard input,.mcard textarea,.mcard select{background:var(--field)!important;color:var(--ink)!important;border-radius:14px!important}
+.card{margin:8px 0;padding:12px 14px;border:1px solid var(--line);border-left:6px solid var(--c);border-radius:16px;background:var(--card2);color:var(--ink)}.card p{margin:6px 0}.card small{color:var(--mut);display:block}.card.lue{opacity:.55}
+.tag{float:right;padding:2px 10px;border-radius:99px;font-size:.68rem;font-weight:800;color:#fff;background:var(--c)}
+/* ----- Assistant Sunu flottant ----- */
+.fab,.fab button{position:fixed!important;right:26px;bottom:26px;z-index:900;height:54px;padding:0 24px!important;border-radius:99px!important;font-weight:800!important;font-size:1rem!important;background:var(--acc)!important;color:#fff!important;border:0!important;box-shadow:0 14px 34px color-mix(in srgb,var(--acc) 45%,transparent)!important}
+.fab{width:auto!important;min-width:0!important}.fab button{position:static!important}
+.chatpanel{position:fixed!important;right:26px;bottom:92px;z-index:950;width:min(390px,94vw)!important;height:min(560px,72vh);display:none!important;flex-direction:column;background:var(--card)!important;border:1px solid var(--line)!important;border-radius:26px!important;box-shadow:0 30px 70px rgba(0,0,0,.25);padding:14px!important;gap:8px!important;overflow:hidden}
+.chatpanel.open{display:flex!important;animation:in .25s}
+.chath{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink)}.chath i{width:9px;height:9px;border-radius:50%;background:#10b981}.chath small{display:block;font-weight:500;color:var(--mut);font-size:.72rem}
+.chatpanel .bubble-wrap,.chatpanel .chatbot,.chatpanel .wrapper{background:transparent!important}
+.chatpanel .message{border-radius:18px!important;font-size:.9rem;line-height:1.5;padding:10px 14px!important;border:0!important}
+.chatpanel .bot .message,.chatpanel .message.bot{background:var(--bubble)!important;color:var(--ink)!important}
+.chatpanel .user .message,.chatpanel .message.user{background:var(--acc)!important;color:#fff!important}
+.chatpanel .placeholder-content,.chatpanel .placeholder{color:var(--mut)!important;font-size:.88rem}
+.chatpanel .message *{color:inherit}.chatpanel .avatar-container{display:none}
+.chips{gap:6px!important;flex-wrap:wrap!important}.chip,.chip button{border-radius:99px!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;font-size:.78rem!important;font-weight:600!important;padding:5px 12px!important;min-width:0!important}
+.chips>*{flex:0 0 auto!important;min-width:0!important;width:auto!important}.chip:hover,.chip button:hover{background:var(--accs)!important;border-color:var(--acc)!important}
+.chatin{gap:8px!important;align-items:center!important;flex-wrap:nowrap!important}.chatin textarea,.chatin input{border-radius:99px!important;background:var(--card)!important;border:1px solid var(--line)!important;padding:12px 16px!important}
+.send,.send button{width:46px!important;min-width:46px!important;height:46px;padding:0!important;border-radius:50%!important;background:var(--acc)!important;color:#fff!important;border:0!important;font-size:1.05rem}
+.toast{position:fixed;right:22px;top:22px;z-index:9999;padding:14px 20px;border-radius:16px;color:#fff;font-weight:700;background:var(--acc);box-shadow:0 14px 40px #0b7bb066;animation:in .4s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:760px){.gradio-container{padding:10px 10px 100px!important}.topbar{padding:12px!important}.zone{min-width:100%!important}.vtxt h2{font-size:1.4rem}.vpct{font-size:1.4rem;padding:8px 14px}.vniv{text-align:left}.fab,.fab button{right:14px;bottom:14px}.chatpanel{right:10px;bottom:80px}}
+"""
+
+# ------------------------------------------------------------------ Interface
+REG = []  # (composant, fonction langue → mise à jour) : traduit toute l'interface d'un coup
+
+
+def reg(comp, fn):
+    REG.append((comp, fn))
+    return comp
+
+
+lab = lambda comp, k: reg(comp, lambda l: gr.update(label=T[l][k]))
+val = lambda comp, k: reg(comp, lambda l: gr.update(value=T[l][k]))
+ZONE0 = zone_par_defaut()
+SC0 = "direct" if ZONE0 and mesure_zone(ZONE0, "direct")[1] == "api" and mesure_zone(ZONE0, "direct")[2] is None else "eau_proche_seuil"
+choix_sc = lambda l: [(T[l]["sc_direct"], "direct")] + [(T[l]["sc_" + s], s) for s in SCEN]
+choix_obs = lambda l: [(T[l][o], o) for o in OBS]
+entete = lambda l: f"<div class=brand><h1>Sunu<span>Alert</span></h1><span class=pill>{T[l]['badge_demo']}</span></div>"
+chat_titre = lambda l: f"<div class=chath><i></i><div>{T[l]['chat_t']}<small>{MODELE}</small></div></div>"
+accueil_h = lambda l: f"<h2>Sunu<span>Alert</span></h2><p>{T[l]['acc_p']}</p>"
+titre_modal = lambda k: (lambda l: f"<div class=mtitle><h3>{T[l][k]}</h3></div>")
+
+with gr.Blocks(title="SunuAlert") as demo:
+    gr.HTML(f"<style>{CSS}</style>")
+    geo, n_nl = gr.State(None), gr.Number(elem_classes="cache")
+    lat, lon, statut = gr.Number(elem_classes="cache"), gr.Number(elem_classes="cache"), gr.Textbox(elem_classes="cache")
+    pick = gr.Textbox(elem_id="pick", elem_classes="cache")
+
+    # --- Fenêtre d'accueil
+    with gr.Column(elem_id="accueil", elem_classes="overlay open"):
+        with gr.Column(elem_classes="mcard accueil"):
+            gr.HTML(f"<span class=pill>{T['fr']['badge_demo']}</span>")
+            reg(gr.HTML(accueil_h("fr")), lambda l: gr.update(value=accueil_h(l)))
+            btn_geo = reg(gr.Button("📍 " + T["fr"]["acc_geo"], elem_classes="bigbtn"), lambda l: gr.update(value="📍 " + T[l]["acc_geo"]))
+            btn_man = val(gr.Button(T["fr"]["acc_man"], elem_classes="ghost"), "acc_man")
+            reg(gr.HTML(f"<p class=small>{T['fr']['acc_note']}</p>"), lambda l: gr.update(value=f"<p class=small>{T[l]['acc_note']}</p>"))
+
+    # --- Barre du haut
+    with gr.Row(elem_classes="topbar"):
+        reg(gr.HTML(entete("fr")), lambda l: gr.update(value=entete(l)))
+        zone = gr.Dropdown(CHOIX_ZONES, value=ZONE0, filterable=True, show_label=False, container=False, elem_classes="zone")
+        lang = gr.Radio([("FR", "fr"), ("WO", "wo"), ("EN", "en")], value="fr", show_label=False, container=False, elem_classes="seg")
+        btn_sig = reg(gr.Button("⚠ " + T["fr"]["signaler"], elem_classes="btn-sig"), lambda l: gr.update(value="⚠ " + T[l]["signaler"]))
+        btn_loc = gr.Button("📍", elem_classes="ibtn")
+        btn_theme = gr.Button(" ", elem_classes="ibtn themebtn")
+        btn_bell = gr.Button("🔔", elem_classes="ibtn")
+
+    # --- Tableau de bord
+    html_verdict, html_kpis = gr.HTML(), gr.HTML()
+    with gr.Row(equal_height=False):
+        with gr.Column(scale=1, elem_classes="panelc"):
+            html_carte = gr.HTML()
+            sc = lab(gr.Radio(choix_sc("fr"), value=SC0, show_label=False, container=False, elem_classes="pills"), "vue")
+            reg(sc, lambda l: gr.update(choices=choix_sc(l)))
+        with gr.Column(scale=1, elem_classes="panelc"):
+            html_stats = gr.HTML()
+    reg(gr.HTML(f"<p class=muted style='text-align:center;margin-top:14px'>⚠️ {T['fr']['avert']}</p>"), lambda l: gr.update(value=f"<p class=muted style='text-align:center;margin-top:14px'>⚠️ {T[l]['avert']}</p>"))
+
+    # --- Fenêtre « Signaler une inondation »
+    with gr.Column(elem_id="sigmodal", elem_classes="overlay"):
+        with gr.Column(elem_classes="mcard"):
+            with gr.Row(elem_classes="hdr"):
+                reg(gr.HTML(titre_modal("sig_t")("fr"), elem_classes="grow"), lambda l: gr.update(value=titre_modal("sig_t")(l)))
+                x_sig = gr.Button("✕", elem_classes="x")
+            sig_zone = lab(gr.Dropdown(CHOIX_ZONES, value=ZONE0, label=T["fr"]["sig_zone"], filterable=True), "sig_zone")
+            sig_niv = reg(gr.Dropdown(choix_obs("fr"), value="o1", label=T["fr"]["sig_niv"]), lambda l: gr.update(label=T[l]["sig_niv"], choices=choix_obs(l)))
+            sig_com = reg(gr.Textbox(label=T["fr"]["sig_com"], placeholder=T["fr"]["sig_ph"], lines=3), lambda l: gr.update(label=T[l]["sig_com"], placeholder=T[l]["sig_ph"]))
+            btn_pub = val(gr.Button(T["fr"]["sig_pub"], elem_classes="red"), "sig_pub")
+            html_sig = gr.HTML()
+
+    # --- Fenêtre « Alertes & notifications »
+    with gr.Column(elem_id="alertmodal", elem_classes="overlay"):
+        with gr.Column(elem_classes="mcard large"):
+            with gr.Row(elem_classes="hdr"):
+                reg(gr.HTML(titre_modal("alertes_t")("fr"), elem_classes="grow"), lambda l: gr.update(value=titre_modal("alertes_t")(l)))
+                x_al = gr.Button("✕", elem_classes="x")
+            html_alertes = gr.HTML()
+            btn_tout = val(gr.Button(T["fr"]["tout_lu"]), "tout_lu")
+
+    # --- Assistant Sunu (bouton flottant + fenêtre de discussion)
+    with gr.Column(elem_id="chatpanel", elem_classes="chatpanel"):
+        with gr.Row(elem_classes="hdr"):
+            reg(gr.HTML(chat_titre("fr"), elem_classes="grow"), lambda l: gr.update(value=chat_titre(l)))
+            x_chat = gr.Button("✕", elem_classes="x")
+        try:
+            bot = gr.Chatbot(type="messages", height=300, show_label=False, container=False, placeholder=T["fr"]["chat_hello"])
+        except TypeError:  # Gradio 6 : « messages » est le seul format
+            bot = gr.Chatbot(height=300, show_label=False, container=False, placeholder=T["fr"]["chat_hello"])
+        reg(bot, lambda l: gr.update(placeholder=T[l]["chat_hello"]))
+        with gr.Row(elem_classes="chips"):
+            chips = [val(gr.Button(T["fr"][f"ch{i}"], elem_classes="chip", size="sm"), f"ch{i}") for i in (1, 2, 3)]
+        with gr.Row(elem_classes="chatin"):
+            msg = reg(gr.Textbox(placeholder=T["fr"]["chat_ph"], show_label=False, container=False, scale=6, lines=1), lambda l: gr.update(placeholder=T[l]["chat_ph"]))
+            envoi = gr.Button("➤", elem_classes="send", scale=0)
+    fab = gr.Button("💬  Sunu", elem_classes="fab")
+
+    # --- Branchements
+    ins, outs = [zone, sc, geo, lang], [html_verdict, html_kpis, html_carte, html_stats, html_alertes, btn_bell, n_nl]
+
+    charge = demo.load(None, None, [lang], js=LOAD_JS)
+    charge.then(maj_tout, ins, outs)
+    gr.Timer(30).tick(maj_tout, ins, outs)
+    n_nl.change(None, [n_nl], None, js=ALERT_JS)
+    zone.change(maj_tout, ins, outs)
+    zone.change(lambda z, l: (gr.update(value=z), liste_sig(z, l)), [zone, lang], [sig_zone, html_sig])
+    sc.change(maj_tout, ins, outs)
+    lang.change(lambda l: [f(l) for _, f in REG], lang, [c for c, _ in REG]).then(maj_tout, ins, outs)
+    lang.change(None, lang, None, js=SAVE_LANG_JS)
+    sig_zone.change(liste_sig, [sig_zone, lang], html_sig)
+
+    for b in (btn_geo, btn_loc):  # géolocalisation du navigateur → quartier le plus proche
+        b.click(None, None, [lat, lon, statut], js=GPS_JS).then(localiser, [lat, lon, statut, lang], [zone, geo]).then(maj_tout, ins, outs)
+    btn_geo.click(None, None, None, js=fermer("accueil"))
+    btn_man.click(None, None, None, js=fermer("accueil"))
+    pick.change(choisir_carte, pick, [zone, pick])
+    btn_theme.click(None, None, None, js=THEME_JS)
+    btn_sig.click(None, None, None, js=ouvrir("sigmodal")).then(lambda z, l: (gr.update(value=z), liste_sig(z, l)), [zone, lang], [sig_zone, html_sig])
+    x_sig.click(None, None, None, js=fermer("sigmodal"))
+    btn_bell.click(None, None, None, js=ouvrir("alertmodal"))
+    x_al.click(None, None, None, js=fermer("alertmodal"))
+    btn_tout.click(marquer_tout, None, None).then(maj_tout, ins, outs)
+    btn_pub.click(signaler, [sig_zone, sig_niv, sig_com, lang], [sig_com, html_sig]).then(None, None, None, js=fermer("sigmodal"))
+    fab.click(None, None, None, js=BASCULE_CHAT)
+    x_chat.click(None, None, None, js=BASCULE_CHAT)
+    chat = [msg, bot, zone, lang]
+    msg.submit(envoyer, chat, [bot, msg])
+    envoi.click(envoyer, chat, [bot, msg])
+    for i, b in enumerate(chips, 1):
+        b.click(lambda h, z, l, i=i: suggestion(i, h, z, l), [bot, zone, lang], [bot, msg])
+
+if __name__ == "__main__":
+    demo.launch(share="google.colab" in sys.modules)
