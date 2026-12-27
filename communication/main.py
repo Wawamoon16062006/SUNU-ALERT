@@ -1,12 +1,18 @@
+from mysql.connector import Error, IntegrityError
+from db_et_outils import connexion_mysql
+
 import json
 from pathlib import Path
 from math import radians, sin, cos, sqrt, atan2
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from communication.auth import router as comptes_router, utilisateur_connecte
+from communication.assistance import router as assistance_router
+from communication.outils_api import router as outils_router
 from communication.notification import (
     traiter_alerte,
     obtenir_notifications,
@@ -37,12 +43,15 @@ except json.JSONDecodeError as error:
 app = FastAPI(
     title="SUNU ALERT - API de communication",
     description="Transmission des données de surveillance des inondations",
-    version="1.3.0"
+    version="1.6.0"
 )
 
+app.include_router(comptes_router)
+app.include_router(assistance_router)
+app.include_router(outils_router)
+
 # Stockage temporaire des données
-measurements = []
-reports = []
+# Les mesures et les signalements sont enregistres dans MySQL
 
 
 # ==============================
@@ -75,12 +84,113 @@ class Measurement(BaseModel):
 
 
 class Report(BaseModel):
-    report_id: str
-    zone_id: str
-    description: str
-    timestamp: datetime
+    quartier_id: int
+    zone_id: str = Field(min_length=1, max_length=50)
+    description: str = Field(min_length=1, max_length=5000)
     source: Literal["simulated", "real"]
-    verification_status: Literal["verified", "unverified"]
+
+
+# ==============================
+# ACCES MYSQL : SIGNALEMENTS
+# ==============================
+
+def executer_sql(requete: str, valeurs: tuple = (), ecriture: bool = False):
+    """Execute une requete parametree et ferme toujours la connexion."""
+    connexion = None
+    try:
+        connexion = connexion_mysql()
+        if connexion is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Base de donnees indisponible"
+            )
+        curseur = connexion.cursor(dictionary=True)
+        curseur.execute(requete, valeurs)
+        if ecriture:
+            connexion.commit()
+            return curseur.lastrowid
+        return curseur.fetchall()
+    except IntegrityError:
+        raise HTTPException(
+            status_code=400,
+            detail="Utilisateur ou quartier inexistant"
+        )
+    except Error as erreur:
+        print(f"ERREUR MySQL : {erreur}")
+        raise HTTPException(
+            status_code=503,
+            detail="Base de donnees indisponible"
+        )
+    finally:
+        if connexion is not None and connexion.is_connected():
+            connexion.close()
+
+
+CHAMPS_MESURE = (
+    "sensor_id", "zone_id", "water_level_cm", "precipitation_mm",
+    "alerte_level_cm", "niveau_attendu", "region", "commune", "quartier",
+    "latitude", "longitude", "scenario", "source_zone", "timestamp", "source"
+)
+COLONNES_MESURE = ", ".join(f"`{champ}`" for champ in CHAMPS_MESURE)
+
+
+def enregistrer_mesure(mesure: Measurement):
+    valeurs = mesure.model_dump()
+
+    # Les dates sont stockees en UTC
+    moment = valeurs["timestamp"]
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
+    valeurs["timestamp"] = moment
+
+    marques = ", ".join(["%s"] * len(CHAMPS_MESURE))
+    executer_sql(
+        f"INSERT INTO mesures_capteurs ({COLONNES_MESURE}) VALUES ({marques})",
+        tuple(valeurs[champ] for champ in CHAMPS_MESURE),
+        ecriture=True
+    )
+
+
+def lire_mesures(zone_id: Optional[str] = None):
+    requete = f"SELECT {COLONNES_MESURE} FROM mesures_capteurs"
+    valeurs = ()
+    if zone_id is not None:
+        requete += " WHERE zone_id = %s"
+        valeurs = (zone_id,)
+
+    mesures = []
+    for ligne in executer_sql(requete + " ORDER BY `timestamp`", valeurs):
+        ligne["timestamp"] = ligne["timestamp"].replace(tzinfo=timezone.utc)
+        mesures.append(Measurement(**ligne))
+    return mesures
+
+
+def lire_signalements(zone_id: str):
+    """Signalements d'une zone, sans ceux qui ont ete rejetes."""
+    lignes = executer_sql(
+        """
+        SELECT id, zone_id, quartier_id, description, statut,
+               date_signalement, source
+        FROM signalements
+        WHERE zone_id = %s AND statut <> 'rejete'
+        ORDER BY date_signalement DESC
+        """,
+        (zone_id,)
+    )
+    return [
+        {
+            "report_id": str(ligne["id"]),
+            "zone_id": ligne["zone_id"],
+            "quartier_id": ligne["quartier_id"],
+            "description": ligne["description"],
+            "timestamp": ligne["date_signalement"],
+            "source": ligne["source"],
+            "verification_status": (
+                "verified" if ligne["statut"] == "valide" else "unverified"
+            )
+        }
+        for ligne in lignes
+    ]
 
 
 # ==============================
@@ -159,17 +269,24 @@ def health():
 @app.post("/measurements")
 def receive_measurement(data: Measurement):
 
-    measurements.append(data)
-
     # Analyse du niveau d'eau
     alert = analyser_alerte(data)
 
     # Création éventuelle d'une notification
     notification = traiter_alerte(data, alert)
 
+    # L'alerte est traitee avant l'enregistrement : une panne de la base
+    # ne doit pas la bloquer.
+    try:
+        enregistrer_mesure(data)
+        enregistree = True
+    except HTTPException:
+        enregistree = False
+
     return {
         "status": "success",
         "message": "Mesure reçue",
+        "saved": enregistree,
         "data": data,
         "alert": alert,
         "notification_created": notification is not None,
@@ -184,9 +301,7 @@ def receive_measurement(data: Measurement):
 @app.get("/measurements/{zone_id}")
 def get_measurements(zone_id: str):
 
-    results = [
-        m for m in measurements if m.zone_id == zone_id
-    ]
+    results = lire_mesures(zone_id)
 
     return {
         "zone_id": zone_id,
@@ -206,13 +321,26 @@ def get_measurements(zone_id: str):
 # ==============================
 
 @app.post("/reports")
-def receive_report(data: Report):
+def receive_report(
+    data: Report,
+    compte: dict = Depends(utilisateur_connecte)
+):
 
-    reports.append(data)
+    nouvel_id = executer_sql(
+        """
+        INSERT INTO signalements
+            (utilisateur_id, quartier_id, zone_id, description, source)
+        VALUES (%s, %s, %s, %s, %s)
+        """,
+        (compte["id"], data.quartier_id, data.zone_id,
+         data.description, data.source),
+        ecriture=True
+    )
 
     return {
         "status": "success",
-        "message": "Signalement reçu",
+        "message": "Signalement enregistré",
+        "report_id": str(nouvel_id),
         "data": data
     }
 
@@ -224,9 +352,7 @@ def receive_report(data: Report):
 @app.get("/reports/{zone_id}")
 def get_reports(zone_id: str):
 
-    results = [
-        r for r in reports if r.zone_id == zone_id
-    ]
+    results = lire_signalements(zone_id)
 
     return {
         "zone_id": zone_id,
@@ -242,9 +368,17 @@ def get_reports(zone_id: str):
 @app.get("/zones")
 def get_all_zones():
 
+    measurements = lire_mesures()
+
     zone_ids = sorted(
         {m.zone_id for m in measurements}
-        | {r.zone_id for r in reports}
+        | {
+            ligne["zone_id"]
+            for ligne in executer_sql(
+                "SELECT DISTINCT zone_id FROM signalements "
+                "WHERE zone_id IS NOT NULL AND statut <> 'rejete'"
+            )
+        }
     )
 
     zones = []
@@ -328,7 +462,7 @@ def get_alerts():
 
     triggered_alerts = []
 
-    for measurement in measurements:
+    for measurement in lire_mesures():
 
         alert = analyser_alerte(measurement)
 
@@ -361,15 +495,9 @@ def get_alerts():
 @app.get("/agent-input/{zone_id}")
 def get_agent_input(zone_id: str):
 
-    zone_measurements = [
-        m for m in measurements
-        if m.zone_id == zone_id
-    ]
+    zone_measurements = lire_mesures(zone_id)
 
-    zone_reports = [
-        r for r in reports
-        if r.zone_id == zone_id
-    ]
+    zone_reports = lire_signalements(zone_id)
 
     latest = max(
         zone_measurements,
