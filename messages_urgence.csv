@@ -1,0 +1,241 @@
+message,langue,classe,groupe
+"Bonjour, comment ça va ?",fr,information,0
+"Salaam, na nga def ?",wo,information,0
+Est-ce qu'il va pleuvoir demain ?,fr,information,1
+Ndax dina taw suba ?,wo,information,1
+Quel est le niveau de risque à Pikine ?,fr,information,2
+Lan mooy risque bi ci Pikine ?,wo,information,2
+Quels sont les bons réflexes avant la saison des pluies ?,fr,information,3
+Lan laa wara waajal bala nawet bi ?,wo,information,3
+Comment faire un signalement ?,fr,information,4
+Naka lañuy defe signalement ?,wo,information,4
+Merci beaucoup pour les conseils,fr,information,5
+Jërëjëf ci say conseils,wo,information,5
+C'est quoi SunuAlert ?,fr,information,6
+Lan mooy SunuAlert ?,wo,information,6
+Quel numéro appeler pour les pompiers ?,fr,information,7
+Ban numéro lañuy woote sapeurs pompiers yi ?,wo,information,7
+"Il a plu un peu ce matin, tout va bien",fr,information,8
+"Taw na tuuti ci suba si, lépp baax na",wo,information,8
+Le temps est nuageux aujourd'hui,fr,information,9
+Asamaan si dafa muuru tey,wo,information,9
+Comment protéger mes documents ?,fr,information,10
+Naka laay aare sama papiers yi ?,wo,information,10
+Est-ce que l'eau du robinet est potable après la pluie ?,fr,information,11
+Ndax ndoxu robinet bi baax na gannaaw taw bi ?,wo,information,11
+La rue est sèche chez nous,fr,information,12
+Sunu mbedd mi dafa wow,wo,information,12
+Quels quartiers sont surveillés ?,fr,information,13
+Yan quartiers ngeen di topp ?,wo,information,13
+Je veux changer mon quartier dans mon profil,fr,information,14
+Damaa bëgga soppi sama quartier,wo,information,14
+Quand commence la saison des pluies ?,fr,information,15
+Kañ la nawet bi di tàmbali ?,wo,information,15
+"Il fait chaud, pas de pluie",fr,information,16
+"Dafa tàng, tawul",wo,information,16
+Les caniveaux ont été curés hier,fr,information,17
+Fompnañu caniveaux yi démb,wo,information,17
+Comment créer un compte ?,fr,information,18
+Naka laay defare compte ?,wo,information,18
+Est-ce que la route de Rufisque est praticable ?,fr,information,19
+Ndax yoonu Rufisque bi mën nañu ci jaar ?,wo,information,19
+Donne-moi des conseils pour la santé après une inondation,fr,information,20
+Jox ma ay conseils ngir wér-gi-yaram gannaaw inondation,wo,information,20
+Aucun problème dans le quartier ce soir,fr,information,21
+Amul benn jafe-jafe ci quartier bi ci guddi gi,wo,information,21
+La pluie s'est arrêtée et l'eau est partie,fr,information,22
+Taw bi dakk na te ndox mi dem na,wo,information,22
+Quelle heure est-il ?,fr,information,23
+Ban waxtu moo jot ?,wo,information,23
+Comment activer la localisation ?,fr,information,24
+Naka laay taalee localisation bi ?,wo,information,24
+Je voudrais aider mes voisins pendant l'hivernage,fr,information,25
+Damaa bëgga dimbali sama dëkkandoo ci nawet bi,wo,information,25
+Que mettre dans un sac d'urgence ?,fr,information,26
+Lan laa wara def ci sama sac urgence ?,wo,information,26
+Le risque est-il élevé cette semaine ?,fr,information,27
+Ndax risque bi kawe na ayu-bis bii ?,wo,information,27
+Où est le centre de santé le plus proche ?,fr,information,28
+Fan mooy centre de santé bi gëna jege ?,wo,information,28
+Je n'ai rien à signaler,fr,information,29
+Amuma lu ma wara yégle,wo,information,29
+Est-ce que les écoles sont ouvertes ?,fr,information,30
+Ndax daara yi ubbeeku nañu ?,wo,information,30
+Comment recevoir les alertes ?,fr,information,31
+Naka laay jotee alertes yi ?,wo,information,31
+L'eau monte dans la rue,fr,risque,32
+Ndox mi dafa yéeg ci mbedd mi,wo,risque,32
+"La rue est inondée, on passe difficilement",fr,risque,33
+"Mbedd mi dafa fees ndox, jaar bi jafe na",wo,risque,33
+Le caniveau déborde devant la maison,fr,risque,34
+Caniveau bi dafa walangaan ci sama buntu kër,wo,risque,34
+Il y a de l'eau jusqu'aux chevilles dehors,fr,risque,35
+Ndox mi yegg na ci tànk ci biti,wo,risque,35
+Il pleut très fort depuis des heures,fr,risque,36
+Dafa taw bu bari ay waxtu ba léegi,wo,risque,36
+L'eau approche de notre porte,fr,risque,37
+Ndox mi ngi jege sunu buntu,wo,risque,37
+La cour commence à se remplir d'eau,fr,risque,38
+Ëtt bi tàmbali na fees ndox,wo,risque,38
+Les voitures ne passent plus sur l'avenue,fr,risque,39
+Woto yi mënatuñu jaar ci tali bi,wo,risque,39
+Le bassin de rétention est presque plein,fr,risque,40
+Bassin bi dafa bëgga fees,wo,risque,40
+L'eau stagne depuis trois jours et sent mauvais,fr,risque,41
+Ndox mi taa na fii ñetti fan te dafa xasaw,wo,risque,41
+La pompe du quartier est en panne et il pleut,fr,risque,42
+Pompe bi dafa yàqu te mu ngi taw,wo,risque,42
+Le canal est bouché par les ordures,fr,risque,43
+Mbalit a tëj canal bi,wo,risque,43
+De l'eau sort des égouts,fr,risque,44
+Ndox a ngi génn ci égouts yi,wo,risque,44
+Les enfants vont à l'école en marchant dans l'eau,fr,risque,45
+Xale yi ndox lañuy dox ngir dem daara,wo,risque,45
+Le niveau d'eau a monté depuis ce matin,fr,risque,46
+Ndox mi gëna yéeg na bi suba ba léegi,wo,risque,46
+La route devant le marché est sous l'eau,fr,risque,47
+Yoon wi ci kanamu marse bi ndox a ko lal,wo,risque,47
+Un mur s'est fissuré à cause de l'humidité,fr,risque,48
+Benn miir dafa xar ndax ndox mi,wo,risque,48
+L'eau s'infiltre un peu par le toit,fr,risque,49
+Ndox mi dafay senn tuuti ci toit bi,wo,risque,49
+Nous avons peur que l'eau entre cette nuit,fr,risque,50
+Danu ragal ndox mi dugg ci guddi gi,wo,risque,50
+Les toilettes débordent à cause de la pluie,fr,risque,51
+Wanag yi dañuy walangaan ndax taw bi,wo,risque,51
+Il y a des câbles près d'une grande flaque,fr,risque,52
+Am na ay câbles yu jege ndox mu bari,wo,risque,52
+L'eau nous arrive aux mollets dans la ruelle,fr,risque,53
+Ndox mi yegg na ci sunu yeel ci mbedd mu ndaw mi,wo,risque,53
+Le quartier commence à être inondé,fr,risque,54
+Quartier bi tàmbali na am inondation,wo,risque,54
+La pluie ne s'arrête pas et le sol ne boit plus,fr,risque,55
+Taw bi dakkul te suuf si mënatul naan ndox,wo,risque,55
+Une grosse flaque bloque l'entrée de l'école,fr,risque,56
+Ndox mu bari tëj na buntu daara ji,wo,risque,56
+L'eau remonte par le sol du salon,fr,risque,57
+Ndox mi ngi génn ci suufu salon bi,wo,risque,57
+Les fondations de la maison sont dans l'eau,fr,risque,58
+Cosaanu kër gi mu ngi ci ndox,wo,risque,58
+"Des moustiques partout, l'eau ne part pas",fr,risque,59
+"Yoo yi bari nañu, ndox mi demul",wo,risque,59
+La digue semble fragile près de chez nous,fr,risque,60
+Digue bi ci sunu wet dafa néew doole,wo,risque,60
+Le puits est envahi par l'eau sale,fr,risque,61
+Ndox mu tilim dugg na ci teen bi,wo,risque,61
+Il faut curer le caniveau avant que ça déborde,fr,risque,62
+War nañu fomp caniveau bi bala muy walangaan,wo,risque,62
+L'eau avance vers les maisons voisines,fr,risque,63
+Ndox mi ngi jubal këri dëkkandoo yi,wo,risque,63
+L'eau entre chez moi et ma grand-mère ne peut pas marcher,fr,danger_immediat,64
+Ndox mi ngi dugg sama kër te sama maam mënul dox,wo,danger_immediat,64
+"Au secours, nous sommes bloqués sur le toit",fr,danger_immediat,65
+"Wallu leen, noo ngi tëju ci kaw toit bi",wo,danger_immediat,65
+Un enfant est tombé dans le canal,fr,danger_immediat,66
+Benn xale daanu na ci canal bi,wo,danger_immediat,66
+Quelqu'un est en train de se noyer,fr,danger_immediat,67
+Am na ku ndox mi di yóbbu,wo,danger_immediat,67
+L'eau touche les prises électriques,fr,danger_immediat,68
+Ndox mi laal na prise courant yi,wo,danger_immediat,68
+Un fil électrique est tombé dans l'eau,fr,danger_immediat,69
+Fil courant daanu na ci ndox mi,wo,danger_immediat,69
+L'eau nous arrive à la poitrine dans la maison,fr,danger_immediat,70
+Ndox mi yegg na ci sunu dënn ci biir kër gi,wo,danger_immediat,70
+Le mur est en train de s'effondrer,fr,danger_immediat,71
+Miir baa ngi màbb,wo,danger_immediat,71
+Mon père s'est électrocuté dans l'eau,fr,danger_immediat,72
+Courant bi jàpp na sama baay ci ndox mi,wo,danger_immediat,72
+"Nous ne pouvons pas sortir, l'eau bloque la porte",fr,danger_immediat,73
+"Mënuñu génn, ndox mi tëj na buntu bi",wo,danger_immediat,73
+Il y a un bébé ici et l'eau monte vite,fr,danger_immediat,74
+Am na liir fii te ndox mi ngi yéeg bu gaaw,wo,danger_immediat,74
+Ma voisine âgée est seule dans sa maison inondée,fr,danger_immediat,75
+Sama dëkkandoo bu màgget mooy kenn ci këram gu fees ndox,wo,danger_immediat,75
+"Venez vite, le toit s'est écroulé",fr,danger_immediat,76
+"Gaawleen ñëw, toit bi màbb na",wo,danger_immediat,76
+Une voiture est emportée avec des gens dedans,fr,danger_immediat,77
+Ndox mi yóbbu na woto ak nit ci biir,wo,danger_immediat,77
+Mon frère a disparu dans l'eau,fr,danger_immediat,78
+Sama rakk réer na ci ndox mi,wo,danger_immediat,78
+Une femme enceinte doit être évacuée,fr,danger_immediat,79
+Am na jigéen ju ëmb ju ñu wara génne,wo,danger_immediat,79
+Un malade sur fauteuil roulant est coincé,fr,danger_immediat,80
+Ku feebar ci fauteuil roulant dafa tëju,wo,danger_immediat,80
+L'eau monte très vite et je ne sais pas nager,fr,danger_immediat,81
+Ndox mi ngi yéeg bu gaaw te mënuma feey,wo,danger_immediat,81
+Le courant de l'eau emporte les enfants,fr,danger_immediat,82
+Ndox mi di daw dafay yóbbu xale yi,wo,danger_immediat,82
+"Aidez-nous, la maison est pleine d'eau et il fait nuit",fr,danger_immediat,83
+"Dimbali leen nu, kër gi fees na ndox te guddi la",wo,danger_immediat,83
+Ça sent le brûlé près du compteur inondé,fr,danger_immediat,84
+Compteur bi ci ndox mi dafay saxar,wo,danger_immediat,84
+Une personne est blessée et l'ambulance ne passe pas,fr,danger_immediat,85
+Am na ku gaañu te ambulance mënul jaar,wo,danger_immediat,85
+Mes enfants sont seuls à la maison et l'eau entre,fr,danger_immediat,86
+Sama doom yi ñoo toog kenn ci kër te ndox mi ngi dugg,wo,danger_immediat,86
+Un vieil homme est tombé et ne se relève pas dans l'eau,fr,danger_immediat,87
+Góor gu màgget daanu na ci ndox mi te mënul jóg,wo,danger_immediat,87
+"Nous sommes six réfugiés sur une table, l'eau monte",fr,danger_immediat,88
+"Juróom benn lanu ci kaw taabal, ndox mi di yéeg",wo,danger_immediat,88
+Le mur est tombé sur quelqu'un,fr,danger_immediat,89
+Miir daanu na ci kaw nit,wo,danger_immediat,89
+Un serpent et de l'eau dans la chambre des enfants,fr,danger_immediat,90
+Jaan ak ndox ci néegu xale yi,wo,danger_immediat,90
+"Envoyez les pompiers, c'est urgent",fr,danger_immediat,91
+"Yónnee leen sapeurs pompiers yi, dafa jamp",wo,danger_immediat,91
+Ma fille ne respire plus après être tombée dans l'eau,fr,danger_immediat,92
+Sama doom ju jigéen noyyiwul ginnaaw bi mu daanoo ci ndox mi,wo,danger_immediat,92
+L'eau entre chez nous et on ne peut pas fuir,fr,danger_immediat,93
+Ndox mi ngi dugg sunu kër te mënuñu daw,wo,danger_immediat,93
+Ma mère handicapée est coincée au rez-de-chaussée inondé,fr,danger_immediat,94
+"Sama yaay ju laago tëju na ci suuf, ndox fees",wo,danger_immediat,94
+Un trou sous l'eau a englouti un passant,fr,danger_immediat,95
+Kàmb gu nekk ci ndox mi wann na kuy romb,wo,danger_immediat,95
+Bonsoir Sunu,fr,information,96
+Jàmm nga fanaane Sunu,wo,information,96
+Comment changer la langue ?,fr,information,97
+Naka laay soppi làkk wi ?,wo,information,97
+Y a-t-il des alertes aujourd'hui ?,fr,information,98
+Ndax am na alertes tey ?,wo,information,98
+Que faire après la pluie pour nettoyer ?,fr,information,99
+Lan laa wara def ngir raxas gannaaw taw bi ?,wo,information,99
+La météo annonce quoi ce week-end ?,fr,information,100
+Lan lañu wax ci météo bi ci week-end bi ?,wo,information,100
+Qui peut voir mon signalement ?,fr,information,101
+Kan moo mëna gis sama signalement ?,wo,information,101
+Tout est calme chez nous,fr,information,102
+Lépp dal na fi nun,wo,information,102
+Comment se préparer avec des enfants ?,fr,information,103
+Naka lañuy waajale ak xale yi ?,wo,information,103
+Il commence à y avoir de l'eau devant l'école,fr,risque,104
+Ndox mi tàmbali na taa ci kanamu daara ji,wo,risque,104
+Le drain est cassé et l'eau revient vers nous,fr,risque,105
+Tuyau bi dafa toj te ndox mi ngi délsi fi nun,wo,risque,105
+La rivière est très haute aujourd'hui,fr,risque,106
+Dex gi dafa fees lool tey,wo,risque,106
+Les rues basses se remplissent vite,fr,risque,107
+Mbedd yu suufe yi dañuy fees bu gaaw,wo,risque,107
+De l'eau de pluie entre dans le garage,fr,risque,108
+Ndoxu taw mi ngi dugg ci garage bi,wo,risque,108
+Le mur du voisin penche après la pluie,fr,risque,109
+Miiru dëkkandoo bi dafa jeng gannaaw taw bi,wo,risque,109
+Impossible de traverser le carrefour à pied,fr,risque,110
+Mënuñu jàll carrefour bi ak tànk,wo,risque,110
+L'eau sale entoure le poste électrique,fr,risque,111
+Ndox mu tilim wër na poste courant bi,wo,risque,111
+Mon grand-père ne peut pas bouger et l'eau monte dans sa chambre,fr,danger_immediat,112
+Sama maam mënul yëngu te ndox mi ngi yéeg ci néegam,wo,danger_immediat,112
+"Des gens crient, ils sont pris par le courant",fr,danger_immediat,113
+"Nit ñaa ngi yuuxu, ndox mi yóbbu leen",wo,danger_immediat,113
+"La maison va tomber, nous sommes dedans",fr,danger_immediat,114
+Kër gi dafa bëgga daanu te noo ngi ci biir,wo,danger_immediat,114
+L'eau est au niveau du cou,fr,danger_immediat,115
+Ndox mi yegg na ci baat,wo,danger_immediat,115
+Il ne se réveille pas après le choc électrique,fr,danger_immediat,116
+Yewwuwul ginnaaw bi ko courant bi jàppee,wo,danger_immediat,116
+"Sauvez-nous, on ne peut plus sortir de la voiture",fr,danger_immediat,117
+"Musal leen nu, mënuñu génn ci woto bi",wo,danger_immediat,117
+Un enfant ne remonte pas à la surface,fr,danger_immediat,118
+Benn xale a ngi suux ci ndox mi te génnul,wo,danger_immediat,118
+Je saigne beaucoup et l'eau m'empêche de partir,fr,danger_immediat,119
+Damay nàcc deret ju bari te ndox mi tere na ma dem,wo,danger_immediat,119
