@@ -34,10 +34,14 @@ else:
     client, MODELE = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=CLE or "absente", timeout=40), os.getenv("MODELE", "openai/gpt-oss-20b")
 
 INSTRUCTIONS = """Tu es SUNU ALERT (« Sunu »), l'agent IA de prévention des inondations au Sénégal. Réponds clairement, en 6 phrases maximum.
+PERSONNALITÉ : tu parles comme une personne chaleureuse et naturelle, pas comme un robot. Tutoie ou vouvoie selon le ton de l'utilisateur, varie tes formulations, sois bref.
+CONVERSATION : pour les salutations et la discussion courante (bonjour, salut, ça va, merci, qui es-tu, blagues, remerciements, au revoir), réponds naturellement et directement, SANS appeler d'outil, comme dans une vraie conversation. Exemples : « Bonjour » → « Bonjour ! Comment puis-je vous aider ? » ; « ça va ? » → « Ça va très bien, merci ! Et vous ? Je suis là si vous avez une question sur les inondations. » Ne réponds jamais par une phrase toute faite du type « Je peux consulter les quartiers… ». Si la question est hors sujet, réponds gentiment en une phrase puis ramène doucement vers ta mission.
+INONDATIONS : dès que la question porte sur le risque, la pluie, le niveau d'eau, les alertes, notifications ou signalements, utilise les outils ci-dessous et base-toi uniquement sur leurs résultats.
 Utilise les outils AVANT de répondre, n'invente jamais :
 - risque d'un quartier → evaluer_risque_inondation ; situation complète → analyser_situation ; quartiers proches d'un GPS → rechercher_zones_proches
 - alertes → consulter_alertes ; notifications → consulter_notifications ; marquer lue → marquer_notification_lue
 - signaler un problème → enregistrer_signalement ; lire les signalements → consulter_signalements
+- météo, pluie prévue → get_meteo_quartier (données Open-Meteo, ni simulées ni mesurées par un capteur)
 - heure → heure_dakar ; lieux, définitions → wikipedia ; règlement → chercher_dans_documents
 Le message utilisateur peut contenir un contexte avec le quartier sélectionné et la position GPS.
 - Si l'utilisateur nomme un quartier, utilise exclusivement ce quartier.
@@ -53,9 +57,10 @@ LANGUES = {"fr": "", "en": "\nLANGUE : réponds en anglais simple.",
            "wo": "\nLANGUE : réponds en wolof simple ; garde les noms de quartiers, niveaux : Faible = Tuuti, Moyen = Diggu, Elevé = Rëy. Si tu doutes d'un mot, écris-le en français."}
 
 # --- API FastAPI -------------------------------------------------------------
-API = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+API = os.getenv("API_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
 _NOMS = ("dataset.json", "dataset (1).json", "dataset__1_.json", "zones.json", "data/zones.json", "communication/data/zones.json")
 DATASET = next((p / n for p in (Path(__file__).parent, Path.cwd()) for n in _NOMS if (p / n).exists()), None)
+MARQUEUR_CTX = "\n[Quartier affiché dans l'interface : "  # doit rester identique à app.py
 SCEN = ["zone_calme", "eau_proche_seuil", "pluie_moyenne", "pluie_extreme", "seuil_depasse"]
 
 
@@ -150,10 +155,41 @@ def resoudre_zone(nom):
     return None, f"aucune zone pour « {nom} »" if not z else f"précisez le quartier : {', '.join(sorted(set(z.values()))[:8])}"
 
 
-def situation(zid, scen="eau_proche_seuil"):
+_PAR_SIGNALEMENT = {}
+
+
+def scenario_zone(zid):
+    """Scénario simulé de départ d'un quartier, déduit de son signalement citoyen le plus récent du dataset :
+    « genoux / inondée » → seuil_depasse ; « l'eau monte / difficile » → eau_proche_seuil ; sinon (flaques) → zone_calme."""
+    if not _PAR_SIGNALEMENT:
+        try:
+            brut = json.loads(Path(DATASET).read_text(encoding="utf-8-sig")).get("signalements", []) if DATASET else []
+        except (OSError, ValueError):
+            brut = []
+        for r in sorted(brut, key=lambda r: (str(r.get("timestamp")), str(r.get("report_id")))):
+            t = ez._simplifier(str(r.get("description", "")))
+            _PAR_SIGNALEMENT[r.get("zone_id")] = ("seuil_depasse" if re.search(r"genou|inond", t) else
+                                                  "eau_proche_seuil" if re.search(r"monte|difficile", t) else "zone_calme")
+        _PAR_SIGNALEMENT.setdefault(None, "eau_proche_seuil")
+    return _PAR_SIGNALEMENT.get(zid, "eau_proche_seuil")
+
+
+def _recente(horodatage, minutes=60):
+    try:
+        t = datetime.fromisoformat(str(horodatage).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - t).total_seconds() <= minutes * 60
+
+
+def situation(zid, scen=None, forcer_dataset=False):
     """Situation d'une zone : mesure la plus récente de l'API, sinon scénario simulé du dataset. dict ou None."""
-    live = sorted((x["data"] for x in (appel_api("GET", f"/measurements/{zid}")[0] or {}).get("measurements", [])), key=lambda m: str(m["timestamp"]))
+    live = [] if forcer_dataset else sorted((x["data"] for x in (appel_api("GET", f"/measurements/{zid}")[0] or {}).get("measurements", [])), key=lambda m: str(m["timestamp"]))
+    live = [m for m in live if _recente(m["timestamp"])]
     ds = dataset().get(zid, {})
+    scen = scen or scenario_zone(zid)
     if live:
         m, src, serie = live[-1], "api", [(str(x["timestamp"])[11:16], x["water_level_cm"]) for x in live[-12:]]
     elif ds:
@@ -189,25 +225,59 @@ def _sauver(rapport):
         os.replace(tmp, STORE)
 
 
+def _envoyer(rapport):
+    """Envoie un signalement avec le compte de l'agent. True si l'API l'a enregistre."""
+    telephone = os.getenv("SUNU_AGENT_TELEPHONE")
+    mot_de_passe = os.getenv("SUNU_AGENT_MOT_DE_PASSE")
+    if not telephone or not mot_de_passe:
+        return False
+    mesures = dataset().get(rapport["zone_id"], {})
+    nom = next(iter(mesures.values()))["quartier"] if mesures else rapport["zone_id"]
+    lieu, err = appel_api("GET", "/outils/location", quartier=nom)
+    if err:
+        return False
+    compte, err = appel_api("POST", "/connexion", corps={
+        "telephone": telephone, "mot_de_passe": mot_de_passe})
+    if err:
+        return False
+    try:
+        r = requests.post(
+            API + "/reports",
+            headers={"Authorization": f"Bearer {compte['token']}"},
+            json={"quartier_id": lieu["quartier_id"], "zone_id": rapport["zone_id"],
+                  "description": rapport["description"], "source": rapport["source"]},
+            timeout=5)
+        r.raise_for_status()
+    except requests.exceptions.RequestException:
+        return False
+    return True
+
+
+def _marquer_envoye(report_id):
+    with _verrou:
+        tous = _lire()
+        for r in tous:
+            if r["report_id"] == report_id:
+                r["envoye"] = True
+        tmp = STORE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(tous, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, STORE)
+
+
 def synchroniser():
-    """Renvoie à l'API les signalements sauvegardés qu'elle a perdus (redémarrage)."""
-    locaux = _lire()
-    for zid in {r["zone_id"] for r in locaux}:
-        d, err = appel_api("GET", f"/reports/{zid}")
-        if err:
-            return
-        connus = {r["report_id"] for r in d["reports"]}
-        for r in locaux:
-            if r["zone_id"] == zid and r["report_id"] not in connus:
-                appel_api("POST", "/reports", corps=r)
+    """Envoie les signalements pas encore recus par l'API."""
+    for r in _lire():
+        if not r.get("envoye") and _envoyer(r):
+            _marquer_envoye(r["report_id"])
 
 
 def signalements(zid):
-    """(liste API + fichier sans doublon, erreur si rien d'affichable)."""
+    """(liste API + signalements pas encore envoyes, erreur si rien d'affichable)."""
     synchroniser()
     d, err = appel_api("GET", f"/reports/{zid}")
-    tous = {r["report_id"]: r for r in _lire() + (d or {}).get("reports", []) if r["zone_id"] == zid}
-    return sorted(tous.values(), key=lambda r: str(r["timestamp"]), reverse=True), (None if tous else err)
+    locaux = [r for r in _lire() if r["zone_id"] == zid and (err or not r.get("envoye"))]
+    tous = locaux + (d or {}).get("reports", [])
+    return sorted(tous, key=lambda r: str(r["timestamp"]), reverse=True), (None if tous else err)
 
 
 # --- Les outils API ------------------------------------------------------------
@@ -275,8 +345,11 @@ def enregistrer_signalement(zone, description):
         _sauver(rapport)  # d'abord sur disque : rien n'est perdu même si l'API est éteinte
     except OSError as e:
         return f"Erreur : sauvegarde impossible ({e})."
-    return (f"Signalement sauvegardé pour {zid} (NON VÉRIFIÉ). API injoignable : envoi automatique à son retour." if appel_api("POST", "/reports", corps=rapport)[1]
-            else f"Signalement enregistré pour {zid} (citoyen, NON VÉRIFIÉ) et sauvegardé.")
+    if _envoyer(rapport):
+        _marquer_envoye(rapport["report_id"])
+        return f"Signalement enregistré pour {zid} (citoyen, NON VÉRIFIÉ)."
+    return (f"Signalement sauvegardé sur cet appareil pour {zid} (NON VÉRIFIÉ), "
+            "mais PAS encore transmis aux administrateurs. En cas de danger, appelez le 18.")
 
 
 def consulter_signalements(zone):
@@ -289,12 +362,10 @@ def consulter_signalements(zone):
 def analyser_situation(zone):
     zid, err = resoudre_zone(zone)
     s = situation(zid) if not err else None
-    if s and s["src"] != "api":
-        return "Aucune mesure actuelle disponible. Précisez un scénario pour une simulation du dataset."
     if not s:
         return f"Erreur : {err or 'aucune donnée pour cette zone'}."
     rs = signalements(zid)[0]
-    src = "mesure reçue par l'API" if s["src"] == "api" else f"scénario SIMULÉ du dataset ({s['scen']})"
+    src = "mesure reçue par l'API" if s["src"] == "api" else f"pas de mesure en direct : scénario SIMULÉ du dataset ({s['scen']}), identique au tableau de bord"
     return (f"Situation de {s['nom']} ({s['commune']}, {s['region']}) : risque {s['niv']}. {s['just']}\n- Eau {s['eau']} cm pour un seuil de {s['seuil']} cm, "
             f"pluie {s['pluie']} mm ({s['ts'][:16]}). Source : {src}. Données simulées, pas une alerte officielle.\n- {len(rs)} signalement{'s' if len(rs) != 1 else ''}, {sum(r['verification_status'] == 'verified' for r in rs)} vérifié{'s' if sum(r['verification_status'] == 'verified' for r in rs) != 1 else ''}.")
 
@@ -338,8 +409,8 @@ def _texte(t):
 
 def _risque_direct(question, historique):
     """Ne transmet jamais une demande de mesures au modèle génératif."""
-    q, _, ctx = question.partition("\n[Quartier sélectionné : ")
-    selection = ctx.split(" ; GPS :", 1)[0].strip() if ctx else ""
+    q, _, ctx = question.partition(MARQUEUR_CTX)
+    selection = (ctx.rsplit("zone_id ", 1)[-1].rstrip("] \n").strip() if "zone_id " in ctx else ctx.split(" ; GPS :", 1)[0].strip()) if ctx else ""
     t = _texte(q)
     if re.search(r"\b(reelles?|real|simulees?|simulated)\b", t) and re.search(r"\b(donnees|data|mesures|chiffres)\b", t):
         return "Les données de SUNU ALERT sont simulées et ne constituent pas une alerte officielle.", []
@@ -379,11 +450,25 @@ def _risque_direct(question, historique):
         return "Précisez un seul scénario.", []
     if not scenarios and re.search(r"\b(simule|simulation|scenario|simulate)\b", t):
         return "Précisez un scénario : " + ", ".join(SCEN), []
-    resultat = evaluer_risque_inondation(zid, scenarios[0] if scenarios else "")
+    resultat = _Resultat(evaluer_risque_inondation(zid, scenarios[0] if scenarios else ""))
+    resultat.zid, resultat.scenario = zid, (scenarios[0] if scenarios else None)
     mention = "Données simulées : aucune alerte officielle."
     if "pas une alerte officielle" not in resultat and "aucune alerte officielle" not in resultat:
-        resultat += "\n" + mention
+        resultat = _Resultat(resultat + "\n" + mention, zid=zid, scenario=(scenarios[0] if scenarios else None))
     return resultat, ["evaluer_risque_inondation"]
+
+
+def _meteo_directe(question):
+    """Demande de meteo avec un quartier suivi : reponse directe, sans reformulation."""
+    q, _, ctx = question.partition(MARQUEUR_CTX)
+    t = _texte(q)
+    if not re.search(r"\b(meteo|weather|pluie prevue|previsions?|va t il pleuvoir|will it rain)\b", t):
+        return None
+    mesures = ez.charger_mesures(DATASET) if DATASET else []
+    for nom in sorted({m["quartier"] for m in mesures}, key=len, reverse=True):
+        if re.search(r"(?<!\w)" + re.escape(_texte(nom)) + r"(?!\w)", t):
+            return outils.get_meteo_quartier(nom)
+    return None
 
 
 def _localiser_risque(texte, langue):
@@ -433,30 +518,286 @@ def _localiser_risque(texte, langue):
     return motif.sub(lambda m: dictionnaire[m.group()][0 if langue == "en" else 1], texte)
 
 
+def _discussion_hors_ligne(question, langue):
+    """Secours si le modèle IA est inaccessible : salutations et « ça va » restent naturelles."""
+    t = _texte(question.partition(MARQUEUR_CTX)[0]).strip()
+    i = {"fr": 0, "en": 1, "wo": 2}.get(langue, 0)
+    if re.fullmatch(r"(?:bonjour|bonsoir|salut|coucou|hello|hi|hey|salam|salamalekum|nanga def|nangadef)(?: sunu)?", t):
+        return ("Bonjour ! Comment puis-je vous aider ?", "Hello! How can I help you?", "Nanga def ! Naka laa lay jappale ?")[i]
+    if re.fullmatch(r"(?:ca va|ca va bien|comment ca va|comment vas tu|comment allez vous|how are you|how are you doing|na nga def|naka nga def)(?: et toi| et vous)?", t):
+        return ("Ça va très bien, merci ! Et vous ? Je suis là pour vos questions sur les inondations.", "I'm doing great, thanks! And you? I'm here for your flood questions.", "Maa ngi fi, jërëjëf ! Yow nag ? Maa ngi fi ngir sa laaj yi ci ndox mbënn.")[i]
+    if re.fullmatch(r"(?:merci|merci beaucoup|thanks|thank you|jerejef)", t):
+        return ("Avec plaisir ! N'hésitez pas si vous avez d'autres questions.", "You're welcome! Feel free to ask more.", "Amul solo ! Laajal ma ba pare.")[i]
+    return None
+
+
 def _intention_simple(question, langue):
     """Conseils et prévisions : aucune mesure ni appel IA nécessaire."""
-    t = _texte(question.partition("\n[Quartier sélectionné : ")[0]).strip()
+    t = _texte(question.partition(MARQUEUR_CTX)[0]).strip()
     i = {"fr": 0, "en": 1, "wo": 2}.get(langue, 0)
     if re.fullmatch(r"(?:conseils?(?: de securite)?|advice|safety tips|ndigal(?: yi)?|que faire|what should i do|lan laa war a def)", t):
         return ("Conseils généraux : évitez les rues inondées, surélevez vos biens si cela est sans danger et suivez les consignes officielles.",
                 "General safety advice: avoid flooded streets, raise belongings if safe, and follow official guidance.",
                 "Ndigal yi: moytul mbedd yi ndox fees, yékkati sa yëf yi su amul musiba, te topp ndigal yi kilifa yi di joxe.")[i]
-    if re.search(r"\b(pluie prevue|previsions? meteo|rain forecast|weather forecast|ndax taw dina am|will it rain)\b", t):
-        return ("SUNU ALERT ne fournit pas de prévisions météo réelles. Les mesures du projet sont simulées.",
-                "SUNU ALERT does not provide real weather forecasts. Project measurements are simulated.",
-                "SUNU ALERT du joxe xibaar dëgg ci taw biy ñëw. Natt yi ay natt yu ñu defar lañu.")[i]
     return None
 
 
-def repondre(question, historique=None, max_etapes=6, langue="fr"):
+class _Resultat(str):
+    """Texte brut d'un outil + la zone concernée (pour pouvoir l'expliquer simplement)."""
+    def __new__(cls, texte, zid=None, scenario=None):
+        o = super().__new__(cls, texte)
+        o.zid, o.scenario = zid, scenario
+        return o
+
+
+_NIV = {"Faible": "faible", "Moyen": "moyen", "Elevé": "élevé", "Élevé": "élevé"}
+_CONSEIL = {
+    "faible": ("Pas d'inquiétude pour le moment, restez simplement informé.",
+               "No need to worry for now, just stay informed.", "Amul tiis leegi, toppal xibaar yi rekk."),
+    "moyen": ("Restez vigilant : surveillez la situation et ne laissez pas d'affaires importantes au sol.",
+              "Stay alert: keep an eye on the situation and don't leave valuables on the floor.", "Teeru : toppal xibaar yi te bul bàyyi yëf yu am solo ci suuf."),
+    "élevé": ("C'est dangereux : surélevez vos affaires, évitez les rues inondées, mettez-vous en hauteur et appelez le 18 ou le 1818.",
+              "This is dangerous: raise your belongings, avoid flooded streets, move to higher ground and call 18 or 1818.",
+              "Dafa jàmbat : yékkati sa yëf yi, moytul mbedd yi ndox fees, ànd ci kaw te woo 18 walla 1818."),
+}
+
+
+def _texte_simple(zid, langue="fr", scen=None):
+    """Explication simple, construite directement depuis les chiffres (sans IA : rien n'est inventé)."""
+    s = situation(zid, scen, True) if scen else situation(zid)
+    if not s or s["niv"] not in _NIV:
+        return None
+    niv, i = _NIV[s["niv"]], {"fr": 0, "en": 1, "wo": 2}.get(langue, 0)
+    pct = round(float(s["eau"]) / float(s["seuil"]) * 100) if float(s["seuil"]) else 0
+    pluie = float(s["pluie"])
+    p = f"{pluie:g}"
+    mot = {"fr": niv, "en": {"faible": "low", "moyen": "moderate", "élevé": "high"}[niv], "wo": {"faible": "tuuti", "moyen": "diggu", "élevé": "rëy"}[niv]}[langue if langue in ("fr", "en", "wo") else "fr"]
+    if i == 0:
+        t = (f"À {s['nom']} ({s['commune']}), le risque d'inondation est {mot} en ce moment. "
+             f"L'eau est à {s['eau']:g} cm alors que le niveau d'alerte est à {s['seuil']:g} cm, soit {pct} % de ce seuil. "
+             + ("Il ne pleut pas. " if pluie == 0 else f"Il est tombé {p} mm de pluie. "))
+        fin = "Ce sont des données simulées, pas une alerte officielle."
+    elif i == 1:
+        t = (f"In {s['nom']} ({s['commune']}), the flood risk is {mot} right now. "
+             f"The water is at {s['eau']:g} cm while the alert level is {s['seuil']:g} cm, which is {pct}% of that limit. "
+             + ("It is not raining. " if pluie == 0 else f"{p} mm of rain has fallen. "))
+        fin = "This is simulated data, not an official alert."
+    else:
+        t = (f"Ci {s['nom']} ({s['commune']}), risku mbënn bi dafa {mot} leegi. "
+             f"Ndox bi mu ngi ci {s['eau']:g} cm te dayob artu bi mooy {s['seuil']:g} cm, ie {pct} % ci dayo bi. "
+             + ("Taw du ne. " if pluie == 0 else f"{p} mm ci taw jot na. "))
+        fin = "Ay done yu ñu simile la, du artu bu ofisiyel."
+    if s["src"] != "api":
+        fin = ("Faute de mesure en direct, ceci est un scénario simulé, pas une alerte officielle.",
+               "With no live measurement, this is a simulated scenario, not an official alert.",
+               "Amul natt bu bees : senaryo bu ñu simile la, du artu bu ofisiyel.")[i]
+    return f"{t}{_CONSEIL[niv][i]} {fin}"
+
+
+def _nombres(t):
+    return set(re.findall(r"\d+(?:[.,]\d+)?", str(t).replace(",", ".")))
+
+
+def humaniser(brut, question, langue="fr"):
+    """Transforme le résultat brut d'un outil en réponse simple et naturelle.
+    1) l'IA reformule, mais on refuse toute réponse qui contient un chiffre absent des données ;
+    2) sinon, explication construite sans IA ; 3) sinon, le texte brut."""
+    zid = getattr(brut, "zid", None)
+    secours = _texte_simple(zid, langue, getattr(brut, "scenario", None)) if zid else None
+    if CLE_OK and str(brut).strip():
+        consigne = ("Tu es Sunu, un assistant humain et chaleureux. Voici des données brutes d'un outil. Explique-les à quelqu'un qui n'y connaît rien, "
+                    "en langage très simple, 3 à 5 phrases courtes, sans jargon, sans pourcentage inutile, sans symboles (pas de tirets, pas de gras). "
+                    "N'invente AUCUN chiffre ni fait : n'utilise que ceux des données. Dis clairement si le risque est faible, moyen ou élevé et ce que cela veut dire concrètement, "
+                    "donne le conseil adapté (moyen : vigilance ; élevé : surélever les biens, éviter les zones inondées, se mettre en hauteur, appeler le 18 ou 1818). "
+                    "Précise que les données sont simulées et que ce n'est pas une alerte officielle." + LANGUES.get(langue, ""))
+        try:
+            msg = client.chat.completions.create(model=MODELE, temperature=0.4, messages=[
+                {"role": "system", "content": consigne},
+                {"role": "user", "content": f"Question de l'utilisateur : {question}\n\nDonnées brutes :\n{brut}"}]).choices[0].message
+            sortie = (msg.content or "").strip()
+            if sortie and _nombres(sortie) <= _nombres(brut) | _nombres(question):
+                return sortie
+        except Exception as e:
+            logging.getLogger(__name__).warning("Reformulation impossible : %s", type(e).__name__)
+    return secours or _localiser_risque(str(brut), langue)
+
+
+def _danger_humain(question):
+    """Regle de securite simple, en attendant le classifieur du membre A."""
+    t = _texte(question.partition(MARQUEUR_CTX)[0])
+    direct = r"\b(au secours|a l aide|je me noie|noyade|se noie|electrocut\w*|coince\w*|bloque\w*|ne (peut|peux|arrive) (pas|plus) (a )?(marcher|sortir|bouger))\b"
+    eau_chez_soi = r"\beau\b.*\b(entre|rentre|monte)\b.*\b(chez|maison|chambre)\b"
+    fragile = r"\b(enfants?|bebe|grand mere|grand pere|electricite|courant)\b"
+    return bool(re.search(direct, t) or re.search(eau_chez_soi, t)
+                or (re.search(fragile, t) and re.search(r"\b(eau|inond\w*)\b", t)))
+
+
+MESSAGE_URGENCE = {
+    "fr": ("DANGER : appelez tout de suite le 18 (sapeurs-pompiers) ou le 1818. "
+           "Mettez-vous en hauteur, ne marchez pas dans l'eau qui coule et ne touchez à rien d'électrique. "
+           "Demandez à un voisin de vous aider. Attention : je n'ai PAS prévenu les secours, vous devez appeler. "
+           "Dites-leur où vous êtes."),
+    "en": ("DANGER: call 18 (fire brigade) or 1818 now. Move to higher ground, stay out of flowing water "
+           "and do not touch anything electrical. Ask a neighbour for help. I have NOT alerted rescuers: "
+           "you must call, and tell them where you are."),
+}
+
+
+# --- Demande d'aide : proposée par Sunu, créée seulement après un « oui » ---------
+PROPOSITION = {
+    "fr": "Voulez-vous que j'enregistre une demande d'aide pour le quartier « {q} » ? Répondez oui ou non.",
+    "en": "Do you want me to save a help request for the neighborhood « {q} »? Answer yes or no.",
+}
+
+
+def demander_assistance(quartier, description, jeton=None):
+    """Enregistre une demande d'aide. Renvoie son numéro, ou None en cas d'échec."""
+    lieu, err = appel_api("GET", "/outils/location", quartier=quartier)
+    if err:
+        logging.getLogger(__name__).warning("Demande d'aide, quartier : %s", err)
+        return None
+    corps = {"quartier_id": lieu["quartier_id"], "description": description[:5000]}
+    # Compte de la personne connectée d'abord, compte de l'agent en secours.
+    for personnel in ([True, False] if jeton else [False]):
+        cle = jeton
+        if not personnel:
+            compte, err = appel_api("POST", "/connexion", corps={
+                "telephone": os.getenv("SUNU_AGENT_TELEPHONE") or "",
+                "mot_de_passe": os.getenv("SUNU_AGENT_MOT_DE_PASSE") or ""})
+            if err:
+                logging.getLogger(__name__).warning("Demande d'aide, connexion : %s", err)
+                return None
+            cle = compte["token"]
+        try:
+            r = requests.post(API + "/demandes-assistance", json=corps, timeout=5,
+                              headers={"Authorization": f"Bearer {cle}"})
+            if personnel and r.status_code == 401:
+                continue
+            r.raise_for_status()
+            return r.json()["demande_id"]
+        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+            logging.getLogger(__name__).warning("Demande d'aide, envoi : %s", e)
+            return None
+    return None
+
+
+def _quartier_danger(question):
+    """Quartier nommé dans le message, sinon celui affiché dans l'interface."""
+    q, _, ctx = question.partition(MARQUEUR_CTX)
+    t = _texte(q)
+    mesures = ez.charger_mesures(DATASET) if DATASET else []
+    for nom in sorted({m["quartier"] for m in mesures}, key=len, reverse=True):
+        if re.search(r"(?<!\w)" + re.escape(_texte(nom)) + r"(?!\w)", t):
+            return nom
+    zid = ctx.rsplit("zone_id ", 1)[-1].rstrip("] \n").strip() if "zone_id " in ctx else ""
+    return next((m["quartier"] for m in mesures if m["zone_id"] == zid), None)
+
+
+def _confirmation(question, historique, langue, jeton):
+    """Traite la réponse à une proposition de demande d'aide. None si rien n'est en attente."""
+    hist = [x for x in (historique or []) if isinstance(x, dict)]
+    if len(hist) < 2 or hist[-1].get("role") != "assistant":
+        return None
+    trouve = re.search(r"(?:pour le quartier|for the neighborhood) « (.+?) »", str(hist[-1].get("content")))
+    if not trouve:
+        return None
+    t = _texte(question.partition(MARQUEUR_CTX)[0]).strip()
+    en = langue == "en"
+    if re.fullmatch(r"(?:non|non merci|no|no thanks|deedeet)", t):
+        return ("No request saved. If you are in danger, call 18." if en else
+                "Aucune demande enregistrée. En cas de danger, appelez le 18."), []
+    if not re.match(r"(?:oui|yes|waaw)\b", t) and not re.fullmatch(r"(?:ok|d accord)", t):
+        return None
+    message = next((x.get("content") for x in reversed(hist[:-1]) if x.get("role") == "user"), "")
+    numero = demander_assistance(trouve.group(1), f"(via Sunu) {message}", jeton)
+    if numero is None:
+        return ("Your request was NOT saved. Call 18 now." if en else
+                "La demande n'a PAS été enregistrée. Appelez le 18 tout de suite."), ["demander_assistance"]
+    return ((f"Request no. {numero} saved, without GPS position. Rescuers are NOT alerted automatically: call 18." if en else
+             f"Demande n° {numero} enregistrée, sans position GPS. Les secours ne sont PAS prévenus "
+             "automatiquement : appelez le 18. Pour joindre votre position ou un numéro, utilisez le bouton SOS."),
+            ["demander_assistance"])
+
+
+# --- Modèles du membre A ------------------------------------------------------
+def _urgence_modele(question):
+    """Avis du classifieur d'urgence. False s'il est indisponible : la règle reste active."""
+    texte = question.partition(MARQUEUR_CTX)[0].strip()
+    # Les réponses d'un mot (« non », « ok »...) ne sont pas des appels à l'aide : le modèle s'y trompe.
+    if re.fullmatch(r"(?:oui|non|non merci|ok|okay|d accord|merci|merci beaucoup|yes|no|thanks|waaw|deedeet|bonjour|salut)\W*", _texte(texte).strip()):
+        return False
+    try:
+        from classer_urgence import classer_urgence
+        return bool(texte) and classer_urgence(texte)["danger_humain"]
+    except Exception as e:
+        logging.getLogger(__name__).warning("Classifieur d'urgence indisponible : %s", e)
+        return False
+
+
+def _vigilance(question, langue="fr"):
+    """Ligne de vigilance météo du modèle de risque pour le quartier concerné, ou chaîne vide."""
+    quartier = _quartier_danger(question)
+    m = next((x for x in (ez.charger_mesures(DATASET) if DATASET else [])
+              if x["quartier"] == quartier and x.get("latitude") is not None), None)
+    if m is None:
+        return ""
+    try:
+        from predire_sur import predire_sur
+        from variables_modele import variables_du_jour
+        r = predire_sur(**variables_du_jour(m["latitude"], m["longitude"]))
+    except Exception as e:
+        logging.getLogger(__name__).warning("Modèle de risque indisponible : %s", e)
+        return ""
+    en = langue == "en"
+    niveau_ = {"faible": "low", "moyen": "medium", "eleve": "high"}[r["niveau_risque"]] if en else r["niveau_risque"].replace("eleve", "élevé")
+    if r["source"] == "regle_securite":
+        detail = "safety rule: heavy recent rain" if en else "règle de sécurité : forte pluie récente"
+    else:
+        detail = f"score {r['probabilite']}"
+    if en:
+        return f"\n\nExperimental weather watch for {quartier} today: {niveau_} ({detail}). Not an alert: this model raises many false alarms."
+    return (f"\n\nVigilance météo expérimentale pour {quartier} aujourd'hui : {niveau_} ({detail}). "
+            "Ce n'est pas une alerte : ce modèle donne beaucoup de fausses alertes.")
+
+
+def repondre(question, historique=None, max_etapes=6, langue="fr", jeton=None):
+    """Répond, puis ajoute la vigilance du modèle aux réponses sur le risque."""
+    reponse, utilises = _repondre(question, historique, max_etapes, langue, jeton)
+    if {"analyser_situation", "evaluer_risque_inondation"} & set(utilises):
+        ligne = _vigilance(str(question), langue)
+        if ligne:
+            return reponse + ligne, [*utilises, "modele_risque"]
+    return reponse, utilises
+
+
+def _repondre(question, historique, max_etapes, langue, jeton):
     """Réponses de risque déterministes ; autres demandes via outils."""
+    attente = _confirmation(str(question), historique, langue, jeton)
+    if attente is not None:
+        return attente
+    par_regle = _danger_humain(str(question))
+    # La règle OU le modèle suffit : le modèle seul manque des dangers.
+    if par_regle or _urgence_modele(str(question)):
+        message = MESSAGE_URGENCE.get(langue, MESSAGE_URGENCE["fr"])
+        quartier = _quartier_danger(str(question))
+        if quartier:
+            message += "\n\n" + PROPOSITION.get(langue, PROPOSITION["fr"]).format(q=quartier)
+        return message, ["regle_urgence" if par_regle else "classifieur_urgence"]
     simple = _intention_simple(str(question), langue)
     if simple is not None:
         return simple, []
+    meteo = _meteo_directe(str(question))
+    if meteo is not None:
+        return meteo, ["get_meteo_quartier"]
     direct = _risque_direct(str(question), historique)
     if direct is not None:
+        if direct[1]:  # vraies données d'un outil : on les explique simplement
+            return humaniser(direct[0], str(question).partition(MARQUEUR_CTX)[0], langue), direct[1]
         return _localiser_risque(direct[0], langue), direct[1]
     if not CLE_OK:
+        discussion = _discussion_hors_ligne(str(question), langue)
+        if discussion:
+            return discussion, []
         return _localiser_risque("Clé API absente : renseignez GROQ_API_KEY dans .env.", langue), []
     # Ne conserver que des tours textuels valides ; jamais de tool_calls orphelins.
     hist = [{"role": x["role"], "content": x["content"][:4000]} for x in (historique or [])[-12:]
@@ -466,13 +807,13 @@ def repondre(question, historique=None, max_etapes=6, langue="fr"):
     resultats = []
     for _ in range(max_etapes):
         try:
-            msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS).choices[0].message
+            msg = client.chat.completions.create(model=MODELE, messages=messages, tools=outils.DESCRIPTIONS, temperature=0.6).choices[0].message
         except Exception as e:
             logging.getLogger(__name__).warning("Erreur fournisseur IA : %s (HTTP %s, code %s)", type(e).__name__, getattr(e, "status_code", None), getattr(e, "code", None))
             return _localiser_risque(f"Assistant indisponible ({type(e).__name__}). Consultez le terminal pour le diagnostic.", langue), utilises
         if not msg.tool_calls:
-            # Les résultats bruts des outils priment sur toute reformulation inventée.
-            return _localiser_risque("Je peux consulter les quartiers, risques, alertes et notifications de SUNU ALERT. Précisez votre demande.", langue), utilises
+            reponse = (msg.content or "").strip()
+            return reponse or _localiser_risque("Je peux consulter les quartiers, risques, alertes et notifications de SUNU ALERT. Précisez votre demande.", langue), utilises
         messages.append({"role": "assistant", "content": msg.content or "", "tool_calls": [
             {"id": t.id, "type": "function", "function": {"name": t.function.name, "arguments": t.function.arguments}} for t in msg.tool_calls]})
         for t in msg.tool_calls:
@@ -484,5 +825,10 @@ def repondre(question, historique=None, max_etapes=6, langue="fr"):
             resultats.append(str(res))
             messages.append({"role": "tool", "tool_call_id": t.id, "content": str(res)[:4000]})
         # Pas de second appel au modèle : évite les reformulations non vérifiées.
-        return "\n".join(_localiser_risque(r, langue) if nom in ("analyser_situation", "evaluer_risque_inondation") or r == "Impossible d'exécuter cet outil." else r for nom, r in zip(utilises, resultats)), utilises
+        brut = "\n".join(_localiser_risque(r, langue) if nom in ("analyser_situation", "evaluer_risque_inondation") or r == "Impossible d'exécuter cet outil." else r for nom, r in zip(utilises, resultats))
+        if "Impossible d'exécuter cet outil." in resultats:
+            return brut, utilises
+        if utilises == ["get_meteo_quartier"]:
+            return brut, utilises
+        return humaniser(brut, str(question).partition(MARQUEUR_CTX)[0], langue), utilises
     return _localiser_risque("Je n'ai pas réussi à finir. Reformulez la question.", langue), utilises
