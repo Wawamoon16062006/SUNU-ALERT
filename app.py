@@ -3,14 +3,16 @@ Lancer l'API : uvicorn communication.main:app --port 8000   puis, dans un autre 
 import html
 import json
 import math
+import os
 import zlib
 import sys
 from functools import lru_cache
 
 import gradio as gr
+import requests
 
 import evaluer_zone as ez
-from agent import (CLE_OK, DATASET, MODELE, appel_api, dernieres, enregistrer_signalement, marquer_notification_lue, niveau, repondre,
+from agent import (API, CLE_OK, DATASET, MODELE, appel_api, dernieres, enregistrer_signalement, marquer_notification_lue, niveau, repondre, scenario_zone,
                    signalements, synchroniser)
 
 # ------------------------------------------------------------------ Textes FR | EN | Wolof
@@ -60,7 +62,7 @@ f_pluie|Pluviométrie (24 h)|Rainfall (24 h)|
 seuil|seuil|threshold|
 src_api|Mesure reçue par l'API|Measurement received by the API|
 src_ds|Dataset, scénario|Dataset, scenario|
-src_fb|Pas de mesure en direct : affichage du scénario « eau proche du seuil ».|No live data: showing the “water near threshold” scenario.|
+src_fb|Pas de mesure en direct : scénario simulé choisi d'après les signalements du quartier.|No live data: simulated scenario chosen from the neighborhood's reports.|
 api_ko|API injoignable : affichage des données du dataset.|API unreachable: showing dataset data.|
 simule|SIMULÉ|SIMULATED|ÑU DEFAR
 reel|RÉEL|REAL|DËGG
@@ -113,6 +115,30 @@ gps_unavailable|Position indisponible (GPS éteint ou pas de signal).|Position u
 gps_timeout|Délai dépassé : position non obtenue à temps.|Timed out: position not obtained in time.|Waxtu bi jàll na : bérab bi amul.
 gps_insecure|Géolocalisation impossible : HTTPS ou localhost requis.|Geolocation unavailable: HTTPS or localhost required.|Géolocalisation mënul : soxla HTTPS walla localhost.
 theme|Changer de thème|Switch theme|
+aide|Demander de l'aide|Ask for help|
+aide_urg|En danger ? Appelez d'abord le 18 (sapeurs-pompiers).|In danger? Call 18 (fire brigade) first.|
+aide_desc|Que se passe-t-il ?|What is happening?|
+aide_ph|Ex : l'eau entre chez moi, une personne âgée ne peut pas marcher|E.g. water is coming in, an elderly person cannot walk|
+aide_env|Envoyer la demande|Send request|
+cpt_t|Mon compte|My account|
+cpt_nom|Nom (pour créer un compte)|Name (to create an account)|
+cpt_tel|Téléphone|Phone number|
+cpt_mdp|Mot de passe (8 caractères minimum)|Password (at least 8 characters)|
+cpt_in|Se connecter|Sign in|
+cpt_new|Créer un compte|Create account|
+cpt_out|Se déconnecter|Sign out|
+cpt_ok|Connecté : {n} ({t}). Vos demandes d'aide portent votre nom.|Signed in: {n} ({t}). Your help requests carry your name.|
+cpt_non|Vous n'êtes pas connecté.|You are not signed in.|
+cpt_401|Téléphone ou mot de passe incorrect.|Wrong phone number or password.|
+cpt_409|Ce numéro a déjà un compte : connectez-vous.|This number already has an account: sign in.|
+cpt_champs|Vérifiez les champs : nom, téléphone (9 à 15 chiffres) et mot de passe (8 caractères minimum).|Check the fields: name, phone (9 to 15 digits) and password (at least 8 characters).|
+cpt_panne|Service indisponible. Réessayez plus tard.|Service unavailable. Try again later.|
+aide_tel|Votre numéro (pour vous rappeler)|Your phone number (so we can call back)|
+aide_sans_tel|Aucun numéro indiqué : personne ne pourra vous rappeler.|No phone number given: nobody can call you back.|
+aide_ok|Demande n° {n} enregistrée. Les secours ne sont PAS prévenus automatiquement : appelez le 18.|Request no. {n} saved. Rescuers are NOT alerted automatically: call 18.|
+aide_echec|La demande n'a PAS été enregistrée. Appelez le 18.|Your request was NOT saved. Call 18.|
+aide_gps|Position GPS jointe.|GPS position attached.|
+aide_sans_gps|Position GPS non jointe : précisez votre adresse au téléphone.|No GPS position attached: give your address on the phone.|
 """
 T = {l: {} for l in ("fr", "en", "wo")}
 for _ligne in _TXT.strip().splitlines():
@@ -170,7 +196,7 @@ def mesure_zone(zid, sc):
         ms = (d or {}).get("measurements") or []
         if ms:
             return max(ms, key=lambda m: str(m["timestamp"])), "api", None
-        sc, note = "eau_proche_seuil", ("api_ko" if err else "src_fb")
+        sc, note = scenario_zone(zid), ("api_ko" if err else "src_fb")
     else:
         note = None
     return _dataset()[1].get(zid, {}).get(sc), "dataset:" + sc, note
@@ -184,6 +210,9 @@ def niveaux_carte(sc):
         for q in (appel_api("GET", "/zones")[0] or {}).get("zones", []):
             if q.get("alerte_level_cm") and q.get("latest_water_level_cm") is not None:
                 out[q["zone_id"]] = niveau(q["latest_water_level_cm"], q["alerte_level_cm"], q.get("precipitation_mm"))[0]
+        for zid in zones:  # quartiers sans mesure en direct : scénario simulé déduit de leur signalement
+            if zid not in out and (m := par_zone.get(zid, {}).get(scenario_zone(zid))):
+                out[zid] = niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])[0]
         return out
     return {zid: niveau(m["water_level_cm"], m["alerte_level_cm"], m["precipitation_mm"])[0] for zid in zones if (m := par_zone.get(zid, {}).get(sc))}
 
@@ -381,25 +410,174 @@ def signaler(zid, observe, commentaire, l):
     return ("" if not msg.startswith("Erreur") else commentaire), liste_sig(zid, l)
 
 
+def _jeton_agent():
+    telephone = os.getenv("SUNU_AGENT_TELEPHONE")
+    mot_de_passe = os.getenv("SUNU_AGENT_MOT_DE_PASSE")
+    if not telephone or not mot_de_passe:
+        return None
+    compte, err = appel_api("POST", "/connexion", corps={"telephone": telephone, "mot_de_passe": mot_de_passe})
+    if err:
+        print(f"Demande d'aide, connexion : {err}")
+        return None
+    return compte["token"]
+
+
+def _enregistrer_aide(zid, description, position, session=None):
+    """Renvoie (numéro, envoyée avec le compte de la personne) ; numéro None en cas d'échec."""
+    zone = zones_connues().get(zid)
+    if not zone:
+        return None, False
+    lieu, err = appel_api("GET", "/outils/location", quartier=zone["quartier"])
+    if err:
+        print(f"Demande d'aide, quartier : {err}")
+        return None, False
+    corps = {"quartier_id": lieu["quartier_id"], "description": description, **position}
+    for personnel in ([True, False] if session else [False]):
+        jeton = session["jeton"] if personnel else _jeton_agent()
+        if not jeton:
+            continue
+        try:
+            r = requests.post(API + "/demandes-assistance", timeout=5,
+                              headers={"Authorization": f"Bearer {jeton}"}, json=corps)
+            # Session expirée : la demande part quand même avec le compte de l'agent.
+            if personnel and r.status_code == 401:
+                continue
+            r.raise_for_status()
+            return r.json()["demande_id"], personnel
+        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+            print(f"Demande d'aide, envoi : {e}")
+            return None, False
+    return None, False
+
+
+def _carte(texte_, couleur="#e11d48"):
+    return f"<p class=card style='--c:{couleur}'><b>{html.escape(texte_)}</b></p>"
+
+
+def etat_compte(session, l):
+    t = T[l]
+    if not session:
+        return _carte(t["cpt_non"], "#94a3b8")
+    return _carte(t["cpt_ok"].format(n=session["nom"], t=session["telephone"]), "#10b981")
+
+
+def se_connecter(telephone, mot_de_passe, l):
+    """Renvoie (session, message, champ mot de passe vidé)."""
+    telephone = "".join((telephone or "").split())
+    try:
+        r = requests.post(API + "/connexion", json={"telephone": telephone, "mot_de_passe": mot_de_passe or ""}, timeout=5)
+        if r.status_code in (401, 422):
+            return None, _carte(T[l]["cpt_401"]), ""
+        r.raise_for_status()
+        jeton = r.json()["token"]
+        moi = requests.get(API + "/moi", headers={"Authorization": f"Bearer {jeton}"}, timeout=5)
+        moi.raise_for_status()
+        session = {"jeton": jeton, "nom": moi.json()["nom"], "telephone": moi.json()["telephone"]}
+    except (requests.exceptions.RequestException, ValueError, KeyError) as e:
+        print(f"Connexion : {e}")
+        return None, _carte(T[l]["cpt_panne"]), ""
+    return session, etat_compte(session, l), ""
+
+
+def creer_compte(nom, telephone, mot_de_passe, zid, l):
+    telephone = "".join((telephone or "").split())
+    zone = zones_connues().get(zid)
+    lieu = appel_api("GET", "/outils/location", quartier=zone["quartier"])[0] if zone else None
+    try:
+        r = requests.post(API + "/inscription", timeout=5, json={
+            "nom": (nom or "").strip(), "telephone": telephone, "mot_de_passe": mot_de_passe or "",
+            "quartier_id": lieu["quartier_id"] if lieu else None})
+        if r.status_code in (409, 422):
+            return None, _carte(T[l]["cpt_409" if r.status_code == 409 else "cpt_champs"]), mot_de_passe
+        r.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        print(f"Inscription : {e}")
+        return None, _carte(T[l]["cpt_panne"]), mot_de_passe
+    return se_connecter(telephone, mot_de_passe, l)
+
+
+def demander_aide(zid, telephone, description, lat, lon, statut, l, session=None):
+    t = T[l]
+    gps = statut == "ok" and lat is not None and lon is not None
+    position = {"latitude": float(lat), "longitude": float(lon)} if gps else {}
+    telephone = " ".join((telephone or "").split())[:30]
+    description = (description or "").strip() or "Demande d'aide sans description"
+    # Le numéro passe en tête de la description : un numéro mal saisi ne doit jamais bloquer une demande.
+    if telephone:
+        description = f"Rappeler au {telephone}. {description}"
+    description = description[:5000]
+    numero, personnel = _enregistrer_aide(zid, description, position, session)
+    if numero is None:
+        return f"<p class=card style='--c:#e11d48'><b>{t['aide_echec']}</b></p>"
+    return (f"<p class=card style='--c:#f59e0b'><b>{t['aide_ok'].format(n=numero)}</b>"
+            f"<small>{t['aide_gps' if gps else 'aide_sans_gps']}</small>"
+            + ("" if telephone or personnel else f"<small>{t['aide_sans_tel']}</small>") + "</p>")
+
+
 def texte(c):
     return c if isinstance(c, str) else " ".join(map(texte, c)) if isinstance(c, list) else c.get("text", "") if isinstance(c, dict) else str(c)
 
 
-def envoyer(message, hist, zid, l):
+ETAPES = {
+    "regle_urgence": "règle de sécurité (mots de danger)",
+    "demander_assistance": "demande d'aide",
+    "classifieur_urgence": "classifieur d'urgence",
+    "modele_risque": "modèle de risque (expérimental)",
+    "evaluer_risque_inondation": "évaluation du risque (règles à seuils)",
+    "analyser_situation": "analyse du quartier",
+    "get_meteo_quartier": "météo Open-Meteo",
+    "rechercher_zones_proches": "quartiers proches",
+    "consulter_alertes": "lecture des alertes",
+    "consulter_notifications": "lecture des notifications",
+    "marquer_notification_lue": "notification marquée lue",
+    "enregistrer_signalement": "enregistrement d'un signalement",
+    "consulter_signalements": "lecture des signalements",
+    "consulter_donnees_inondation": "données de la zone",
+    "heure_dakar": "heure de Dakar",
+    "wikipedia": "Wikipédia",
+    "chercher_dans_documents": "recherche dans les documents",
+}
+
+
+def etapes(utilises, rep=""):
+    """Ligne montrant les outils réellement appelés. Le préfixe « _🔧 » est retiré de l'historique par envoyer()."""
+    if not utilises:
+        # Rien à montrer, sauf le refus d'une demande d'aide, qui est une décision.
+        if rep.startswith(("Aucune demande enregistrée", "No request saved")):
+            return "\n\n_🔧 Décision : demande d'aide annulée_"
+        return ""
+    simule = "simul" in rep.lower()
+    noms = []
+    for n in utilises:
+        nom = ETAPES.get(n, n.replace("_", " "))
+        if simule and n in ("evaluer_risque_inondation", "analyser_situation"):
+            nom += " · niveau d'eau SIMULÉ"
+        noms.append(nom)
+    decision = ""
+    if {"regle_urgence", "classifieur_urgence"} & set(utilises):
+        decision = "danger humain, appeler le 18"
+    elif "demander_assistance" in utilises:
+        echec = "PAS été enregistrée" in rep or "NOT saved" in rep
+        decision = "échec de l'enregistrement, appeler le 18" if echec else "demande enregistrée, secours non prévenus"
+    elif {"evaluer_risque_inondation", "analyser_situation"} & set(utilises):
+        decision = "informer, aucune alerte envoyée"
+    return f"\n\n_🔧 Étapes : {' → '.join(noms)}" + (f" · Décision : {decision}" if decision else "") + "_"
+
+
+def envoyer(message, hist, zid, l, session=None):
     message, hist = texte(message).strip(), hist or []
     if not message:
         return hist, ""
     z = zones_connues().get(zid, {})
     passe = [{"role": m["role"], "content": texte(m["content"]).split("\n\n_🔧")[0]} for m in hist if m.get("role") in ("user", "assistant")]
     ctx = f"\n[Quartier affiché dans l'interface : {z.get('quartier')} ({z.get('commune')}), zone_id {zid}]" if z else ""
-    rep, utilises = repondre(message + ctx, passe, langue=l)
-    rep += f"\n\n_🔧 {', '.join(dict.fromkeys(utilises))}_" if utilises else ""
-    return hist + [{"role": "user", "content": message}, {"role": "assistant", "content": rep}], ""
+    rep, utilises = repondre(message + ctx, passe, langue=l, jeton=session["jeton"] if session else None)
+    return hist + [{"role": "user", "content": message}, {"role": "assistant", "content": rep + etapes(utilises, rep)}], ""
 
 
-def suggestion(i, hist, zid, l):
+def suggestion(i, hist, zid, l, session=None):
     z = zones_connues().get(zid, {})
-    return envoyer(T[l][f"q{i}"].format(z=z.get("quartier", "")), hist, zid, l)
+    return envoyer(T[l][f"q{i}"].format(z=z.get("quartier", "")), hist, zid, l, session)
 
 
 def marquer_tout():
@@ -523,6 +701,7 @@ footer,.cache{display:none!important}.gradio-container .block{border:0!important
 .bigbtn,.bigbtn button{min-height:54px!important;font-size:1.05rem!important;font-weight:800!important;border-radius:16px!important;background:var(--acc)!important;color:#fff!important;border:0!important;box-shadow:0 12px 28px color-mix(in srgb,var(--acc) 35%,transparent)!important}
 .ghost,.ghost button{background:transparent!important;color:var(--ink)!important;border:0!important;font-weight:700!important;box-shadow:none!important}
 .red,.red button{background:#e11d48!important;color:#fff!important;border:0!important;font-weight:800!important;min-height:50px!important;border-radius:16px!important;box-shadow:0 12px 26px #e11d4840!important}
+.btn-aide,.btn-aide button{background:#e11d48!important;color:#fff!important;border:0!important;font-weight:800!important;border-radius:14px!important;width:auto!important;min-width:0!important;flex:0 0 auto!important}
 .mtitle{display:flex;justify-content:space-between;align-items:center}.mtitle h3{margin:0!important;font-size:1.3rem!important;font-weight:800!important;color:var(--ink)!important}
 .x,.x button{width:38px!important;min-width:38px!important;height:38px;padding:0!important;border-radius:12px!important;background:var(--card2)!important;color:var(--mut)!important;border:0!important;font-size:1rem}
 .mcard label span,.mcard .block-title{color:var(--mut)!important;font-weight:700!important;font-size:.82rem!important}
@@ -563,7 +742,7 @@ def reg(comp, fn):
 lab = lambda comp, k: reg(comp, lambda l: gr.update(label=T[l][k]))
 val = lambda comp, k: reg(comp, lambda l: gr.update(value=T[l][k]))
 ZONE0 = zone_par_defaut()
-SC0 = "direct" if ZONE0 and mesure_zone(ZONE0, "direct")[1] == "api" and mesure_zone(ZONE0, "direct")[2] is None else "eau_proche_seuil"
+SC0 = "direct"  # sans mesure en direct, chaque quartier affiche son propre scénario simulé
 choix_sc = lambda l: [(T[l]["sc_direct"], "direct")] + [(T[l]["sc_" + s], s) for s in SCEN]
 choix_obs = lambda l: [(T[l][o], o) for o in OBS]
 entete = lambda l: f"<div class=brand><h1>Sunu<span>Alert</span></h1><span class=pill>{T[l]['badge_demo']}</span></div>"
@@ -592,6 +771,8 @@ with gr.Blocks(title="SunuAlert") as demo:
         zone = gr.Dropdown(CHOIX_ZONES, value=ZONE0, filterable=True, show_label=False, container=False, elem_classes="zone")
         lang = gr.Radio([("FR", "fr"), ("WO", "wo"), ("EN", "en")], value="fr", show_label=False, container=False, elem_classes="seg")
         btn_sig = reg(gr.Button("⚠ " + T["fr"]["signaler"], elem_classes="btn-sig"), lambda l: gr.update(value="⚠ " + T[l]["signaler"]))
+        btn_aide = reg(gr.Button("🆘 SOS", elem_classes="btn-aide"), lambda l: gr.update(value="🆘 SOS"))
+        btn_cpt = gr.Button("👤", elem_classes="ibtn")
         btn_loc = gr.Button("📍", elem_classes="ibtn")
         btn_theme = gr.Button(" ", elem_classes="ibtn themebtn")
         btn_bell = gr.Button("🔔", elem_classes="ibtn")
@@ -618,6 +799,36 @@ with gr.Blocks(title="SunuAlert") as demo:
             sig_com = reg(gr.Textbox(label=T["fr"]["sig_com"], placeholder=T["fr"]["sig_ph"], lines=3), lambda l: gr.update(label=T[l]["sig_com"], placeholder=T[l]["sig_ph"]))
             btn_pub = val(gr.Button(T["fr"]["sig_pub"], elem_classes="red"), "sig_pub")
             html_sig = gr.HTML()
+
+    # --- Fenêtre « Demander de l'aide »
+    with gr.Column(elem_id="aidemodal", elem_classes="overlay"):
+        with gr.Column(elem_classes="mcard"):
+            with gr.Row(elem_classes="hdr"):
+                reg(gr.HTML(titre_modal("aide")("fr"), elem_classes="grow"), lambda l: gr.update(value=titre_modal("aide")(l)))
+                x_aide = gr.Button("✕", elem_classes="x")
+            urg = lambda l: f"<p class=card style='--c:#e11d48'><b>{T[l]['aide_urg']}</b></p>"
+            reg(gr.HTML(urg("fr")), lambda l, urg=urg: gr.update(value=urg(l)))
+            aide_zone = lab(gr.Dropdown(CHOIX_ZONES, value=ZONE0, label=T["fr"]["sig_zone"], filterable=True), "sig_zone")
+            aide_tel = reg(gr.Textbox(label=T["fr"]["aide_tel"], placeholder="77 123 45 67", max_lines=1), lambda l: gr.update(label=T[l]["aide_tel"]))
+            aide_desc = reg(gr.Textbox(label=T["fr"]["aide_desc"], placeholder=T["fr"]["aide_ph"], lines=3), lambda l: gr.update(label=T[l]["aide_desc"], placeholder=T[l]["aide_ph"]))
+            btn_env = val(gr.Button(T["fr"]["aide_env"], elem_classes="red"), "aide_env")
+            html_aide = gr.HTML()
+            a_lat, a_lon, a_statut = gr.Number(elem_classes="cache"), gr.Number(elem_classes="cache"), gr.Textbox(elem_classes="cache")
+
+    # --- Fenêtre « Mon compte »
+    session = gr.State(None)
+    with gr.Column(elem_id="cptmodal", elem_classes="overlay"):
+        with gr.Column(elem_classes="mcard"):
+            with gr.Row(elem_classes="hdr"):
+                reg(gr.HTML(titre_modal("cpt_t")("fr"), elem_classes="grow"), lambda l: gr.update(value=titre_modal("cpt_t")(l)))
+                x_cpt = gr.Button("✕", elem_classes="x")
+            html_cpt = gr.HTML(etat_compte(None, "fr"))
+            cpt_tel = lab(gr.Textbox(label=T["fr"]["cpt_tel"], max_lines=1), "cpt_tel")
+            cpt_mdp = lab(gr.Textbox(label=T["fr"]["cpt_mdp"], type="password", max_lines=1), "cpt_mdp")
+            btn_in = val(gr.Button(T["fr"]["cpt_in"], elem_classes="bigbtn"), "cpt_in")
+            cpt_nom = lab(gr.Textbox(label=T["fr"]["cpt_nom"], max_lines=1), "cpt_nom")
+            btn_new = val(gr.Button(T["fr"]["cpt_new"]), "cpt_new")
+            btn_out = val(gr.Button(T["fr"]["cpt_out"], elem_classes="ghost"), "cpt_out")
 
     # --- Fenêtre « Alertes & notifications »
     with gr.Column(elem_id="alertmodal", elem_classes="overlay"):
@@ -667,17 +878,27 @@ with gr.Blocks(title="SunuAlert") as demo:
     btn_theme.click(None, None, None, js=THEME_JS)
     btn_sig.click(None, None, None, js=ouvrir("sigmodal")).then(lambda z, l: (gr.update(value=z), liste_sig(z, l)), [zone, lang], [sig_zone, html_sig])
     x_sig.click(None, None, None, js=fermer("sigmodal"))
+    btn_aide.click(None, None, None, js=ouvrir("aidemodal")).then(lambda z: (gr.update(value=z), ""), zone, [aide_zone, html_aide])
+    x_aide.click(None, None, None, js=fermer("aidemodal"))
+    btn_cpt.click(None, None, None, js=ouvrir("cptmodal")).then(etat_compte, [session, lang], html_cpt)
+    x_cpt.click(None, None, None, js=fermer("cptmodal"))
+    retour = [session, html_cpt, cpt_mdp]
+    btn_in.click(se_connecter, [cpt_tel, cpt_mdp, lang], retour)
+    cpt_mdp.submit(se_connecter, [cpt_tel, cpt_mdp, lang], retour)
+    btn_new.click(creer_compte, [cpt_nom, cpt_tel, cpt_mdp, zone, lang], retour)
+    btn_out.click(lambda l: (None, etat_compte(None, l), ""), lang, retour)
+    btn_env.click(None, None, [a_lat, a_lon, a_statut], js=GPS_JS).then(demander_aide, [aide_zone, aide_tel, aide_desc, a_lat, a_lon, a_statut, lang, session], html_aide)
     btn_bell.click(None, None, None, js=ouvrir("alertmodal"))
     x_al.click(None, None, None, js=fermer("alertmodal"))
     btn_tout.click(marquer_tout, None, None).then(maj_tout, ins, outs)
     btn_pub.click(signaler, [sig_zone, sig_niv, sig_com, lang], [sig_com, html_sig]).then(None, None, None, js=fermer("sigmodal"))
     fab.click(None, None, None, js=BASCULE_CHAT)
     x_chat.click(None, None, None, js=BASCULE_CHAT)
-    chat = [msg, bot, zone, lang]
+    chat = [msg, bot, zone, lang, session]
     msg.submit(envoyer, chat, [bot, msg])
     envoi.click(envoyer, chat, [bot, msg])
     for i, b in enumerate(chips, 1):
-        b.click(lambda h, z, l, i=i: suggestion(i, h, z, l), [bot, zone, lang], [bot, msg])
+        b.click(lambda h, z, l, s, i=i: suggestion(i, h, z, l, s), [bot, zone, lang, session], [bot, msg])
 
 if __name__ == "__main__":
     demo.launch(share="google.colab" in sys.modules)
