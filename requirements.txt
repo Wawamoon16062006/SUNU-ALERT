@@ -4,3 +4,9 @@ requests
 python-dotenv
 fastapi
 uvicorn
+mysql-connector-python
+pwdlib[argon2]
+pyjwt
+pandas
+scikit-learn==1.8.0
+joblib
