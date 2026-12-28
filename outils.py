@@ -1,4 +1,3 @@
-
 """
 Les OUTILS de l'agent IA SUNU ALERT.
 
@@ -171,7 +170,7 @@ def consulter_donnees_inondation(zone_id):
         return "Identifiant de zone manquant."
     zone_id = zone_id.strip()
     api_url = os.getenv(
-    "API_BASE_URL", "http://127.0.0.1:8000"
+    "API_BASE_URL", "http://127.0.0.1:8001"
 ).rstrip("/")
 
     try:
@@ -341,3 +340,63 @@ FONCTIONS = {
     "consulter_donnees_inondation": consulter_donnees_inondation,
     "evaluer_risque_inondation": evaluer_risque_inondation
 }
+
+# ---------------------------------------------------------
+# LOCALISATION ET METEO (via l'API SUNU)
+# ---------------------------------------------------------
+
+API_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8001").rstrip("/")
+
+
+def _appeler_api(chemin, parametres):
+    try:
+        r = requests.get(f"{API_URL}{chemin}", params=parametres, timeout=15)
+        if r.status_code != 200:
+            return f"Erreur {r.status_code} : {r.json().get('detail', 'inconnue')}"
+        return json.dumps(r.json(), ensure_ascii=False)
+    except (requests.RequestException, ValueError):
+        return "Impossible de contacter l'API SUNU ALERT."
+
+
+def get_location(quartier):
+    """Trouve les coordonnees GPS d'un quartier suivi."""
+    return _appeler_api("/outils/location", {"quartier": quartier})
+
+
+def get_meteo(latitude, longitude):
+    """Pluie recente, humidite et prevision pour une position."""
+    return _appeler_api(
+        "/outils/meteo",
+        {"latitude": latitude, "longitude": longitude}
+    )
+
+
+def get_meteo_quartier(quartier):
+    """Meteo d'un quartier en une seule etape, en texte lisible."""
+    brut = get_location(quartier)
+    try:
+        lieu = json.loads(brut)
+    except ValueError:
+        return brut
+    brut = get_meteo(lieu["latitude"], lieu["longitude"])
+    try:
+        m = json.loads(brut)
+    except ValueError:
+        return brut
+
+    def v(cle, unite):
+        return "non disponible" if m[cle] is None else f"{m[cle]} {unite}"
+
+    return (
+        f"Météo à {lieu['quartier']} : pluie sur 24 h : {v('pluie_24h_mm', 'mm')}, "
+        f"sur 72 h : {v('pluie_72h_mm', 'mm')}, humidité : {v('humidite_pct', '%')}, "
+        f"pluie prévue sur 24 h : {v('prevision_pluie_24h_mm', 'mm')}. "
+        "Source : Open-Meteo (estimation, pas un capteur)."
+    )
+
+
+DESCRIPTIONS.append({"type": "function", "function": {
+    "name": "get_meteo_quartier",
+    "description": "Météo d'un quartier : pluie récente, humidité et prévision (Open-Meteo).",
+    "parameters": {"type": "object", "properties": {"quartier": {"type": "string"}}, "required": ["quartier"]}}})
+FONCTIONS["get_meteo_quartier"] = get_meteo_quartier
