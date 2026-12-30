@@ -129,3 +129,14 @@ Ne publiez jamais `.env`, `sunu.db`, les copies de la base ni de vrais numéros 
 - Pas d'alerte par SMS ou WhatsApp.
 - La page administrateur et une partie des messages sont en français.
 - Les traductions en wolof restent à relire par un locuteur.
+
+## 👥 Équipe Codex
+
+| Membre | Rôle | Contribution |
+|---|---|---|
+| **Assitan Sacko** (cheffe) | Réseaux et Télécommunications | API FastAPI, alertes et notifications, quartiers proches, données géographiques, demande d'assistance simulée |
+| **Awa Diawara** | Data Science (membre B) | Évaluation du risque d'une zone, base de données, administration |
+| **Dalal Chafei Djallel** | Data Science (membre A) | Préparation des données, modèle de prédiction, classificateur de messages urgents |
+| **Abbas Keita** | Génie logiciel | Agent IA Sunu et interface |
+
+Des outils d'IA ont servi d'aide au développement.
