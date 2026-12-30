@@ -18,88 +18,88 @@ from agent import (API, CLE_OK, DATASET, MODELE, appel_api, dernieres, enregistr
 # ------------------------------------------------------------------ Textes FR | EN | Wolof
 # Wolof : traduction de travail, à faire relire par un locuteur natif (si la case est vide, le français est utilisé).
 _TXT = """
-badge_demo|Mode démo • Données simulées|Demo mode • Simulated data|
+badge_demo|Mode démo • Données simulées|Demo mode • Simulated data|Mode démo • Done yu ñu defar
 avert|Données simulées : ne remplace pas une alerte officielle.|Simulated data: not an official alert.|Xibaar yu ñuy defar la : du artu bu nga xam.
-acc_p|Découvrez instantanément s'il existe un risque d'inondation dans votre quartier au Sénégal, à partir du niveau d'eau et de la pluie.|Instantly find out whether your neighborhood in Senegal is at risk of flooding, based on water level and rainfall.|
+acc_p|Découvrez instantanément s'il existe un risque d'inondation dans votre quartier au Sénégal, à partir du niveau d'eau et de la pluie.|Instantly find out whether your neighborhood in Senegal is at risk of flooding, based on water level and rainfall.|Xoolal ci saa si ndax am na risku mbënn ci sa gox ci Senegaal, ci tolluwaayu ndox mi ak taw bi.
 acc_geo|Me géolocaliser|Locate me|Wutal sama bérab
 acc_man|Choisir un quartier manuellement|Choose a neighborhood manually|Tànn gox bi say boppam
-acc_note|Si la position est refusée, choisissez votre quartier dans la liste.|If location is denied, pick your neighborhood from the list.|
-question|RISQUE D'INONDATION DANS VOTRE QUARTIER ?|FLOOD RISK IN YOUR NEIGHBORHOOD?|
-geolocalise|Géolocalisé|Geolocated|
+acc_note|Si la position est refusée, choisissez votre quartier dans la liste.|If location is denied, pick your neighborhood from the list.|Soo bañee joxe sa bérab, tànnal sa gox ci liste bi.
+question|RISQUE D'INONDATION DANS VOTRE QUARTIER ?|FLOOD RISK IN YOUR NEIGHBORHOOD?|NDAX AM NA RISKU MBËNN CI SA GOX ?
+geolocalise|Géolocalisé|Geolocated|Gis nañu fi nga nekk
 rep_Faible|NON|NO|DÉEDÉET
-rep_Moyen|VIGILANCE|WATCH|
+rep_Moyen|VIGILANCE|WATCH|MOYTUL
 rep_Elevé|OUI|YES|WAAW
 rep_?|?|?|?
-niv_alerte|NIVEAU D'ALERTE|ALERT LEVEL|
+niv_alerte|NIVEAU D'ALERTE|ALERT LEVEL|TOLLUWAAYU ARTU
 n_Faible|Faible|Low|Tuuti
 n_Moyen|Modéré|Moderate|Diggu
 n_Elevé|Élevé|High|Rëy
 n_?|Inconnu|Unknown|Xamuñu
-c_Faible|Situation normale : restez informé et surveillez les prochaines mesures.|Normal situation: stay informed and watch the next measurements.|
-c_Moyen|Vigilance : surveillez la montée de l'eau et évitez les zones basses.|Stay alert: watch the water level and avoid low-lying areas.|
-c_Elevé|Alerte élevée : surélevez vos biens, évitez les zones inondées, mettez-vous en hauteur et appelez le 18 ou le 1818.|High alert: raise your belongings, avoid flooded areas, move to higher ground and call 18 or 1818.|
-c_?|Données insuffisantes pour évaluer le risque.|Not enough data to assess the risk.|
-k_eau|NIVEAU D'EAU|WATER LEVEL|
-k_eau_s|Seuil d'alerte : {s} cm|Alert threshold: {s} cm|
-k_pluie|PLUIE (24 H)|RAINFALL (24 H)|
-p_crit|Seuil critique dépassé|Critical threshold exceeded|
-p_soutenue|Pluie soutenue|Sustained rain|
-p_faible|Pluie faible|Light rain|
-k_seuil|REMPLISSAGE DU SEUIL|THRESHOLD FILLED|
-k_seuil_s|{p} % du seuil d'alerte|{p}% of the alert threshold|
-k_lieu|LOCALISATION|LOCATION|
-k_lieu_s|Position approximative|Approximate position|
-carte_t|Carte des quartiers surveillés|Map of monitored neighborhoods|
-carte_s|Cliquez sur un point pour changer de quartier|Click a dot to change neighborhood|
-nopt|Pas de mesure|No data|
-vue|Données affichées|Data shown|
-direct|Direct (API)|Live (API)|
-stats_t|Statistiques & analyse|Statistics & analysis|
-stats_s|Niveau d'eau par scénario et critères du verdict|Water level by scenario and verdict criteria|
-facteurs|CRITÈRES DU VERDICT|VERDICT CRITERIA|
-f_eau|Niveau d'eau|Water level|
-f_pluie|Pluviométrie (24 h)|Rainfall (24 h)|
-seuil|seuil|threshold|
-src_api|Mesure reçue par l'API|Measurement received by the API|
-src_ds|Dataset, scénario|Dataset, scenario|
-src_fb|Pas de mesure en direct : scénario simulé choisi d'après les signalements du quartier.|No live data: simulated scenario chosen from the neighborhood's reports.|
-api_ko|API injoignable : affichage des données du dataset.|API unreachable: showing dataset data.|
+c_Faible|Situation normale : restez informé et surveillez les prochaines mesures.|Normal situation: stay informed and watch the next measurements.|Lépp a ngi jaar yoon : toppal xibaar yi te xool natt yi di ñëw.
+c_Moyen|Vigilance : surveillez la montée de l'eau et évitez les zones basses.|Stay alert: watch the water level and avoid low-lying areas.|Teeylul : xoolal ndax ndox mi dafay yéeg, te moytul bérab yu suufe.
+c_Elevé|Alerte élevée : surélevez vos biens, évitez les zones inondées, mettez-vous en hauteur et appelez le 18 ou le 1818.|High alert: raise your belongings, avoid flooded areas, move to higher ground and call 18 or 1818.|Artu bu rëy : yékkatil sa yëf, moytul bérab yi ndox fees, yéegal ci kaw te woo 18 walla 1818.
+c_?|Données insuffisantes pour évaluer le risque.|Not enough data to assess the risk.|Done yi doyuñu ngir natt risk bi.
+k_eau|NIVEAU D'EAU|WATER LEVEL|TOLLUWAAYU NDOX
+k_eau_s|Seuil d'alerte : {s} cm|Alert threshold: {s} cm|Dayob artu bi : {s} cm
+k_pluie|PLUIE (24 H)|RAINFALL (24 H)|TAW (24 WAXTU)
+p_crit|Seuil critique dépassé|Critical threshold exceeded|Jàll na dayo bu garaaw bi
+p_soutenue|Pluie soutenue|Sustained rain|Taw bu bari
+p_faible|Pluie faible|Light rain|Taw bu néew
+k_seuil|REMPLISSAGE DU SEUIL|THRESHOLD FILLED|FEESAAYU DAYO BI
+k_seuil_s|{p} % du seuil d'alerte|{p}% of the alert threshold|{p} % ci dayob artu bi
+k_lieu|LOCALISATION|LOCATION|BÉRAB BI
+k_lieu_s|Position approximative|Approximate position|Bérab bi jege na, du bu wóor
+carte_t|Carte des quartiers surveillés|Map of monitored neighborhoods|Kàrtu gox yi ñuy topp
+carte_s|Cliquez sur un point pour changer de quartier|Click a dot to change neighborhood|Bësal ci benn point ngir soppi gox
+nopt|Pas de mesure|No data|Amul natt
+vue|Données affichées|Data shown|Done yi ñuy wane
+direct|Direct (API)|Live (API)|Direct (API)
+stats_t|Statistiques & analyse|Statistics & analysis|Lim yi ak càmbar gi
+stats_s|Niveau d'eau par scénario et critères du verdict|Water level by scenario and verdict criteria|Tolluwaayu ndox ci senaryo bu nekk ak li tax ñu àtte
+facteurs|CRITÈRES DU VERDICT|VERDICT CRITERIA|LI ÑU SUKKANDIKU
+f_eau|Niveau d'eau|Water level|Tolluwaayu ndox
+f_pluie|Pluviométrie (24 h)|Rainfall (24 h)|Taw (24 waxtu)
+seuil|seuil|threshold|dayo
+src_api|Mesure reçue par l'API|Measurement received by the API|Natt bu API bi jot
+src_ds|Dataset, scénario|Dataset, scenario|Dataset, senaryo
+src_fb|Pas de mesure en direct : scénario simulé choisi d'après les signalements du quartier.|No live data: simulated scenario chosen from the neighborhood's reports.|Amul natt ci saa si : senaryo bu ñu defar lañu tànn ci yëgle yi ci gox bi.
+api_ko|API injoignable : affichage des données du dataset.|API unreachable: showing dataset data.|API bi tontuwul : ñu ngi wane done dataset bi.
 simule|SIMULÉ|SIMULATED|ÑU DEFAR
 reel|RÉEL|REAL|DËGG
-sc_direct|Direct|Live|
-sc_zone_calme|Zone calme|Calm zone|
-sc_eau_proche_seuil|Eau proche du seuil|Water near threshold|
-sc_pluie_moyenne|Pluie moyenne|Moderate rain|
-sc_pluie_extreme|Pluie extrême|Extreme rain|
-sc_seuil_depasse|Seuil dépassé|Threshold exceeded|
-ss_zone_calme|Calme|Calm|
-ss_eau_proche_seuil|Proche seuil|Near|
-ss_pluie_moyenne|Pluie moy.|Rain mid|
-ss_pluie_extreme|Pluie ext.|Rain ext.|
-ss_seuil_depasse|Dépassé|Over|
+sc_direct|Direct|Live|Direct
+sc_zone_calme|Zone calme|Calm zone|Gox bu dal
+sc_eau_proche_seuil|Eau proche du seuil|Water near threshold|Ndox mi jege na dayo bi
+sc_pluie_moyenne|Pluie moyenne|Moderate rain|Taw bu yem
+sc_pluie_extreme|Pluie extrême|Extreme rain|Taw bu metti lool
+sc_seuil_depasse|Seuil dépassé|Threshold exceeded|Jàll na dayo bi
+ss_zone_calme|Calme|Calm|Dal
+ss_eau_proche_seuil|Proche seuil|Near|Jege na
+ss_pluie_moyenne|Pluie moy.|Rain mid|Taw bu yem
+ss_pluie_extreme|Pluie ext.|Rain ext.|Taw bu rëy
+ss_seuil_depasse|Dépassé|Over|Jàll na
 signaler|Signaler|Report|Yëgle
 sig_t|Signaler une inondation|Report a flood|Yëgle mbënn
 sig_zone|Quartier concerné|Neighborhood|Gox bi
-sig_niv|Niveau d'eau observé|Observed water level|
-sig_com|Commentaire (optionnel)|Comment (optional)|
-sig_ph|Ex : carrefour principal impraticable…|E.g. main crossroads impassable…|
+sig_niv|Niveau d'eau observé|Observed water level|Tolluwaayu ndox mi nga gis
+sig_com|Commentaire (optionnel)|Comment (optional)|Leeral (soo bëggee)
+sig_ph|Ex : carrefour principal impraticable…|E.g. main crossroads impassable…|Misaal : ñaari yoon yu dajeewul, kenn mënu fa jaar…
 sig_pub|Publier le signalement|Submit report|Bind yëgle bi
-sig_rec|Derniers signalements|Latest reports|
-o1|Flaque / chevilles (~10 cm)|Puddle / ankles (~10 cm)|
-o2|Mollets (~30 cm)|Calves (~30 cm)|
-o3|Genoux (~50 cm)|Knees (~50 cm)|
-o4|Taille ou plus (~100 cm)|Waist or more (~100 cm)|
-verif|VÉRIFIÉ|VERIFIED|
-nonverif|NON VÉRIFIÉ|UNVERIFIED|
-chat_t|Sunu · assistant SUNU ALERT|Sunu · SUNU ALERT assistant|
-chat_hello|Bonjour, je suis **Sunu**. Posez-moi vos questions sur le risque d'inondation, la pluie ou les consignes de sécurité.|Hello, I'm **Sunu**. Ask me about flood risk, rain or safety tips.|
-chat_ph|Posez une question à Sunu…|Ask Sunu a question…|
-ch1|Risque ici ?|Risk here?|
-ch2|Pluie ?|Rain?|
-ch3|Conseils|Advice|
-q1|Quel est le niveau de risque d'inondation à {z} ?|What is the flood risk level in {z}?|
-q2|Quelle est la pluie en 24 heures à {z} et que signifie-t-elle ?|How much rain in 24 hours in {z} and what does it mean?|
-q3|Quels conseils de sécurité donner aux habitants de {z} ?|What safety advice for residents of {z}?|
+sig_rec|Derniers signalements|Latest reports|Yëgle yu mujj
+o1|Flaque / chevilles (~10 cm)|Puddle / ankles (~10 cm)|Ndox ci tànk (~10 cm)
+o2|Mollets (~30 cm)|Calves (~30 cm)|Ndox ci yeel (~30 cm)
+o3|Genoux (~50 cm)|Knees (~50 cm)|Ndox ci óom (~50 cm)
+o4|Taille ou plus (~100 cm)|Waist or more (~100 cm)|Ndox ci ndigg walla lu ko ëpp (~100 cm)
+verif|VÉRIFIÉ|VERIFIED|WÓORLOO NAÑU KO
+nonverif|NON VÉRIFIÉ|UNVERIFIED|WÓORLOOWUÑU KO
+chat_t|Sunu · assistant SUNU ALERT|Sunu · SUNU ALERT assistant|Sunu · ndimbalu SUNU ALERT
+chat_hello|Bonjour, je suis **Sunu**. Posez-moi vos questions sur le risque d'inondation, la pluie ou les consignes de sécurité.|Hello, I'm **Sunu**. Ask me about flood risk, rain or safety tips.|Nanga def, man la **Sunu**. Laaj ma lu jëm ci risku mbënn, taw bi walla ni nga mënee moytu musiba.
+chat_ph|Posez une question à Sunu…|Ask Sunu a question…|Laajal Sunu…
+ch1|Risque ici ?|Risk here?|Ndax am na risk fii ?
+ch2|Pluie ?|Rain?|Taw bi ?
+ch3|Conseils|Advice|Ndigal yi
+q1|Quel est le niveau de risque d'inondation à {z} ?|What is the flood risk level in {z}?|Ban tolluwaayu risku mbënn moo am ci {z} ?
+q2|Quelle est la pluie en 24 heures à {z} et que signifie-t-elle ?|How much rain in 24 hours in {z} and what does it mean?|Ñaata la taw ci 24 waxtu ci {z} te lu muy tekki ?
+q3|Quels conseils de sécurité donner aux habitants de {z} ?|What safety advice for residents of {z}?|Yan ndigal ngay jox waa {z} ?
 alertes_t|Alertes & notifications|Alerts & notifications|Artu yi
 recent_a|Alertes récentes|Recent alerts|Artu yu mujj yi
 recent_n|Notifications|Notifications|Artu yi ñu jot
@@ -108,37 +108,37 @@ danger|DANGER|DANGER|MUSIBA
 nonlue|NON LUE|UNREAD|JÀNGAGUL
 lue|LUE|READ|JÀNG NA
 tout_lu|✅ Tout marquer comme lu|✅ Mark all as read|✅ Def ko yépp ñu jàng ko
-gps_ok|Position trouvée : quartier le plus proche « {q} » ({d} km).|Position found: nearest neighborhood “{q}” ({d} km).|
-gps_loin|Aucun quartier surveillé près de vous : le plus proche est « {q} » ({d} km).|No monitored neighborhood near you: the closest is “{q}” ({d} km).|
+gps_ok|Position trouvée : quartier le plus proche « {q} » ({d} km).|Position found: nearest neighborhood “{q}” ({d} km).|Gis nañu fi nga nekk : gox bi gëna jege mooy « {q} » ({d} km).
+gps_loin|Aucun quartier surveillé près de vous : le plus proche est « {q} » ({d} km).|No monitored neighborhood near you: the closest is “{q}” ({d} km).|Amul gox bu ñuy topp ci sa wet : bi gëna jege mooy « {q} » ({d} km).
 gps_denied|Autorisation GPS refusée : autorisez la localisation puis réessayez.|GPS permission denied: allow location and retry.|Ndigal GPS bi dafa tere : nangul ko te jéemaat.
 gps_unavailable|Position indisponible (GPS éteint ou pas de signal).|Position unavailable (GPS off or no signal).|Bérab bi amul (GPS dafa tëj walla amul signal).
 gps_timeout|Délai dépassé : position non obtenue à temps.|Timed out: position not obtained in time.|Waxtu bi jàll na : bérab bi amul.
 gps_insecure|Géolocalisation impossible : HTTPS ou localhost requis.|Geolocation unavailable: HTTPS or localhost required.|Géolocalisation mënul : soxla HTTPS walla localhost.
-theme|Changer de thème|Switch theme|
-aide|Demander de l'aide|Ask for help|
-aide_urg|En danger ? Appelez d'abord le 18 (sapeurs-pompiers).|In danger? Call 18 (fire brigade) first.|
-aide_desc|Que se passe-t-il ?|What is happening?|
-aide_ph|Ex : l'eau entre chez moi, une personne âgée ne peut pas marcher|E.g. water is coming in, an elderly person cannot walk|
-aide_env|Envoyer la demande|Send request|
-cpt_t|Mon compte|My account|
-cpt_nom|Nom (pour créer un compte)|Name (to create an account)|
-cpt_tel|Téléphone|Phone number|
-cpt_mdp|Mot de passe (8 caractères minimum)|Password (at least 8 characters)|
-cpt_in|Se connecter|Sign in|
-cpt_new|Créer un compte|Create account|
-cpt_out|Se déconnecter|Sign out|
-cpt_ok|Connecté : {n} ({t}). Vos demandes d'aide portent votre nom.|Signed in: {n} ({t}). Your help requests carry your name.|
-cpt_non|Vous n'êtes pas connecté.|You are not signed in.|
-cpt_401|Téléphone ou mot de passe incorrect.|Wrong phone number or password.|
-cpt_409|Ce numéro a déjà un compte : connectez-vous.|This number already has an account: sign in.|
-cpt_champs|Vérifiez les champs : nom, téléphone (9 à 15 chiffres) et mot de passe (8 caractères minimum).|Check the fields: name, phone (9 to 15 digits) and password (at least 8 characters).|
-cpt_panne|Service indisponible. Réessayez plus tard.|Service unavailable. Try again later.|
-aide_tel|Votre numéro (pour vous rappeler)|Your phone number (so we can call back)|
-aide_sans_tel|Aucun numéro indiqué : personne ne pourra vous rappeler.|No phone number given: nobody can call you back.|
-aide_ok|Demande n° {n} enregistrée. Les secours ne sont PAS prévenus automatiquement : appelez le 18.|Request no. {n} saved. Rescuers are NOT alerted automatically: call 18.|
-aide_echec|La demande n'a PAS été enregistrée. Appelez le 18.|Your request was NOT saved. Call 18.|
-aide_gps|Position GPS jointe.|GPS position attached.|
-aide_sans_gps|Position GPS non jointe : précisez votre adresse au téléphone.|No GPS position attached: give your address on the phone.|
+theme|Changer de thème|Switch theme|Soppi melokaan wi
+aide|Demander de l'aide|Ask for help|Laaj ndimbal
+aide_urg|En danger ? Appelez d'abord le 18 (sapeurs-pompiers).|In danger? Call 18 (fire brigade) first.|Ndax yaa ngi ci musiba ? Jëkkal woo 18 (sapeurs-pompiers).
+aide_desc|Que se passe-t-il ?|What is happening?|Lu xew ?
+aide_ph|Ex : l'eau entre chez moi, une personne âgée ne peut pas marcher|E.g. water is coming in, an elderly person cannot walk|Misaal : ndox mi ngi dugg sama kër, am na mag mu mënul dox
+aide_env|Envoyer la demande|Send request|Yónnee ndimbal bi ñuy laaj
+cpt_t|Mon compte|My account|Sama kont
+cpt_nom|Nom (pour créer un compte)|Name (to create an account)|Tur (ngir ubbi kont)
+cpt_tel|Téléphone|Phone number|Telefon
+cpt_mdp|Mot de passe (8 caractères minimum)|Password (at least 8 characters)|Mot de passe (8 caractères walla lu ko ëpp)
+cpt_in|Se connecter|Sign in|Dugg
+cpt_new|Créer un compte|Create account|Ubbi kont
+cpt_out|Se déconnecter|Sign out|Génn
+cpt_ok|Connecté : {n} ({t}). Vos demandes d'aide portent votre nom.|Signed in: {n} ({t}). Your help requests carry your name.|Dugg nga : {n} ({t}). Sa ndimbal yi dañuy am sa tur.
+cpt_non|Vous n'êtes pas connecté.|You are not signed in.|Duggagoo.
+cpt_401|Téléphone ou mot de passe incorrect.|Wrong phone number or password.|Nimero bi walla mot de passe bi baaxul.
+cpt_409|Ce numéro a déjà un compte : connectez-vous.|This number already has an account: sign in.|Nimero bii am na kont ba noppi : duggal.
+cpt_champs|Vérifiez les champs : nom, téléphone (9 à 15 chiffres) et mot de passe (8 caractères minimum).|Check the fields: name, phone (9 to 15 digits) and password (at least 8 characters).|Xoolaat : tur, telefon (9 ba 15 chiffres) ak mot de passe (8 caractères walla lu ko ëpp).
+cpt_panne|Service indisponible. Réessayez plus tard.|Service unavailable. Try again later.|Service bi doxul. Jéemaatal ci kanam.
+aide_tel|Votre numéro (pour vous rappeler)|Your phone number (so we can call back)|Sa nimero (ngir ñu woo la)
+aide_sans_tel|Aucun numéro indiqué : personne ne pourra vous rappeler.|No phone number given: nobody can call you back.|Joxewoo nimero : kenn du la mëna woowaat.
+aide_ok|Demande n° {n} enregistrée. Les secours ne sont PAS prévenus automatiquement : appelez le 18.|Request no. {n} saved. Rescuers are NOT alerted automatically: call 18.|Bind nañu sa laaj n° {n}. Secours yi YËGUÑU ci seen bopp : wool 18.
+aide_echec|La demande n'a PAS été enregistrée. Appelez le 18.|Your request was NOT saved. Call 18.|Sa laaj BINDUÑU ko. Wool 18.
+aide_gps|Position GPS jointe.|GPS position attached.|Sa bérab (GPS) bokk na ci.
+aide_sans_gps|Position GPS non jointe : précisez votre adresse au téléphone.|No GPS position attached: give your address on the phone.|Sa bérab (GPS) bokku ci : waxal fi nga nekk ci telefon.
 """
 T = {l: {} for l in ("fr", "en", "wo")}
 for _ligne in _TXT.strip().splitlines():
@@ -772,7 +772,7 @@ with gr.Blocks(title="SunuAlert") as demo:
         lang = gr.Radio([("FR", "fr"), ("WO", "wo"), ("EN", "en")], value="fr", show_label=False, container=False, elem_classes="seg")
         btn_sig = reg(gr.Button("⚠ " + T["fr"]["signaler"], elem_classes="btn-sig"), lambda l: gr.update(value="⚠ " + T[l]["signaler"]))
         btn_aide = reg(gr.Button("🆘 SOS", elem_classes="btn-aide"), lambda l: gr.update(value="🆘 SOS"))
-        btn_cpt = gr.Button("👤", elem_classes="ibtn")
+        btn_cpt = gr.Button("👤", elem_classes="ibtn", visible=False)
         btn_loc = gr.Button("📍", elem_classes="ibtn")
         btn_theme = gr.Button(" ", elem_classes="ibtn themebtn")
         btn_bell = gr.Button("🔔", elem_classes="ibtn")
@@ -899,6 +899,11 @@ with gr.Blocks(title="SunuAlert") as demo:
     envoi.click(envoyer, chat, [bot, msg])
     for i, b in enumerate(chips, 1):
         b.click(lambda h, z, l, s, i=i: suggestion(i, h, z, l, s), [bot, zone, lang, session], [bot, msg])
+
+import connexion
+connexion.ajouter(demo)
+import alerte
+alerte.ajouter(demo, zone, sc, lang, bot, mesure_zone, niveau, zones_connues, T)
 
 if __name__ == "__main__":
     demo.launch(share="google.colab" in sys.modules)
