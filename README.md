@@ -1,46 +1,131 @@
-# 🤖 Agent de départ · Hackathon Agents IA ISI 2026
+<div align="center">
 
-Un petit agent IA **qui marche tout de suite**, à transformer en VOTRE projet.
-Il répond en français, sait lire l'heure à Dakar, chercher sur Wikipédia et fouiller dans vos documents.
-Organisé par Tech Galsen et l'AMEA, avec Empire du Web.
+# 🌊 SUNU ALERT
 
-> Un agent IA = un **modèle** (le cerveau) + des **instructions** (son rôle) + des **outils** (ce qu'il sait faire) + une **mémoire** (la conversation).
+### Anticiper l'eau, protéger les familles
 
-## 1. Le lancer en 10 minutes
+Agent IA de prévention des inondations au Sénégal, en **français**, **wolof** et **anglais**.
 
-### Option A · Google Colab (rien à installer, conseillé pour débuter)
-1. Ouvrez `demarrage.ipynb` dans Google Colab (Fichier › Importer un notebook).
-2. Créez une clé gratuite sur **https://console.groq.com/keys**.
-3. Dans Colab : icône 🔑 (Secrets) à gauche › ajoutez `GROQ_API_KEY` avec votre clé.
-4. Exécutez les cellules une par une. Un lien `gradio.live` s'affiche : c'est votre démo.
+`Hackathon Agents IA ISI 2026`
 
-### Option B · Sur votre ordinateur
-```bash
-python -m venv .venv
-# Windows : .venv\Scripts\activate     Mac/Linux : source .venv/bin/activate
-pip install -r requirements.txt
-copy .env.exemple .env        # Mac/Linux : cp .env.exemple .env   puis mettez votre clé dans .env
-python agent.py               # test dans le terminal
-python app.py                 # interface web : ouvrez http://127.0.0.1:7860
+</div>
+
+> [!WARNING]
+> Les niveaux d'eau sont **simulés**. SUNU ALERT n'est pas une alerte officielle et ne prévient pas les secours.
+> En cas de danger, appelez le **18** ou le **1818**.
+
+---
+
+## ✨ Fonctionnalités
+
+| Pour les habitants | Pour l'administrateur |
+|---|---|
+| 🗺️ Carte et niveau de risque des quartiers | 📋 Suivi des demandes d'aide |
+| 💬 Assistant **Sunu** (questions, conseils, météo) | 📍 Carte des demandes |
+| 🚨 Alerte automatique en cas de risque élevé | ✅ Validation ou rejet des signalements |
+| 📣 Signalement d'une inondation | 🔢 Compteurs mis à jour automatiquement |
+| 🆘 Demande d'aide (SOS) | 🔐 Accès réservé au rôle `admin` |
+
+**Alerte automatique :** quand le quartier affiché passe au risque élevé, une fenêtre rouge s'ouvre, une sirène retentit, le navigateur envoie une notification et Sunu écrit un message. La page doit rester ouverte.
+
+## 🧠 Comment ça marche
+
+```mermaid
+flowchart LR
+    U([👤 Habitant]) --> APP[Application Gradio]
+    A([🔐 Admin]) --> APP
+    APP --> AG[Agent Sunu]
+    AG --> LLM[Modèle gpt-oss-20b via Groq]
+    AG --> METEO[Météo Open-Meteo]
+    AG --> API[API FastAPI]
+    APP --> API
+    API --> DB[(MySQL)]
 ```
 
-### Option C · Sans internet (Ollama)
-Installez **https://ollama.com**, puis `ollama pull qwen2.5:3b` et dans `.env` :
-`FOURNISSEUR=ollama` et `MODELE=qwen2.5:3b`. Plus lent, mais gratuit et hors ligne.
+**Niveau de risque :** il est calculé par des règles simples, et le plus grave des deux critères l'emporte.
 
-## 2. Le transformer en VOTRE agent
-| Fichier | Ce que vous changez |
+| Niveau | Eau (par rapport au seuil d'alerte) | Pluie sur 24 h |
+|---|---|---|
+| 🟢 Faible | moins de 75 % | moins de 50 mm |
+| 🟠 Modéré | de 75 % à moins de 100 % | de 50 à moins de 80 mm |
+| 🔴 Élevé | 100 % ou plus | 80 mm ou plus |
+
+## 🚀 Installation (Windows, PowerShell)
+
+**Prérequis :** Python **3.11 à 3.14** (pas 3.15), MySQL 8 et une clé gratuite [Groq](https://console.groq.com/keys).
+
+**1. Installer les dépendances**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.exemple .env
+```
+
+**2. Remplir `.env`** : `GROQ_API_KEY`, `SUNU_AGENT_TELEPHONE` et `SUNU_AGENT_MOT_DE_PASSE`.
+
+**3. Créer la base de données**
+
+```powershell
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS sunu_alert"
+mysql -u root -p sunu_alert -e "source sunu_structure.sql"
+.\.venv\Scripts\python.exe ajouter_quartiers.py
+```
+
+## ▶️ Lancement
+
+**Fenêtre 1 : l'API**
+
+```powershell
+$env:MYSQL_PASSWORD = 'votre_mot_de_passe'
+.\.venv\Scripts\python.exe -m uvicorn communication.main:app --port 8001
+```
+
+La première fois, créez le compte de l'agent sur http://127.0.0.1:8001/docs avec `POST /inscription`.
+
+**Fenêtre 2 : l'application**
+
+```powershell
+.\.venv\Scripts\python.exe app.py
+```
+
+Ouvrez **http://127.0.0.1:7860**.
+
+## 🔑 Connexion
+
+- **Habitant :** « Créer un compte », puis « Se connecter ».
+- **Administrateur :** onglet **🔐 Admin**, avec le téléphone et le mot de passe d'un compte dont le rôle est `admin` :
+
+```sql
+UPDATE utilisateurs SET role = 'admin' WHERE telephone = 'VOTRE_NUMERO';
+```
+
+## 🎬 Essayer l'alerte
+
+Choisissez un quartier, cliquez sur **Zone calme**, puis sur **Seuil dépassé** sous la carte.
+
+## 📁 Structure du projet
+
+| Fichier | Rôle |
 |---|---|
-| `agent.py` | `INSTRUCTIONS` : le rôle de votre agent (qui il aide, comment il parle, ce qu'il ne doit jamais faire) |
-| `outils.py` | Vos outils : une fonction Python + sa description + son nom dans `FONCTIONS` |
-| `documents/` | Vos documents (.md, .txt) : cours, FAQ, procédures, fiches |
-| `app.py` | Le titre, la description et les exemples de l'interface |
+| `app.py` | Application principale (Gradio) |
+| `connexion.py`, `comptes.py` | Page de connexion et comptes habitants |
+| `alerte.py` | Alerte automatique |
+| `admin.py` | Fonctions de la page administrateur |
+| `agent.py`, `outils.py` | L'agent Sunu et ses outils |
+| `flood_risk.py` | Calcul du niveau de risque |
+| `classer_urgence.py` | Détection des messages urgents |
+| `modele_risque.py`, `predire_sur.py` | Modèle de risque (expérimental) |
+| `communication/` | API FastAPI |
+| `dataset.json` | Mesures simulées de 64 quartiers |
 
-## 3. Les 4 règles d'or
-1. **Jamais de clé d'API dans le code** ni sur GitHub : elle reste dans `.env` (déjà ignoré par `.gitignore`).
-2. **Vérifiez ce que dit le modèle** : il peut inventer (titres de livres, chiffres, lois). Faites-le s'appuyer sur vos outils et documents.
-3. **Pas de données personnelles réelles** sans autorisation : utilisez des exemples fictifs.
-4. **Chaque membre doit pouvoir expliquer chaque partie du code** devant le jury.
+## 🔒 Sécurité
 
-## 4. Aide
-Discord du hackathon › **#questions-hackathon**. Le staff conseille, il ne code pas à votre place.
+Ne publiez jamais `.env`, `sunu.db`, les copies de la base ni de vrais numéros de téléphone.
+
+## ⚠️ Limites
+
+- Pas de capteurs réels : les mesures sont simulées.
+- Pas d'alerte par SMS ou WhatsApp.
+- La page administrateur et une partie des messages sont en français.
+- Les traductions en wolof restent à relire par un locuteur.
